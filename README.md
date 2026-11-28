@@ -105,3 +105,7 @@ Inspired by [Wallet-Assistant](https://github.com/myTselectionPublic/Wallet-Assi
 - **Privacy:** le tessere private non le vede nessun altro, nemmeno gli amministratori (salvo l'opzione "l'admin vede tutto", che avvisa gli utenti). Servizi esterni solo per cercare i loghi.
 - **Funzioni facoltative** (NFC, lista della spesa, storico punti, …): le accende l'amministratore nel pannello → Impostazioni → Amministrazione → Funzioni.
 - Dopo un aggiornamento, se nell'app Companion vedi ancora la versione vecchia, svuota la cache del frontend.
+
+---
+
+<p align="center">Made in Italy with ❤️ 🇮🇹</p>
