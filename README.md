@@ -4,6 +4,8 @@ A Home Assistant integration for the **loyalty cards and vouchers** of the whole
 
 > **Status: beta (0.7.0).** It has been tested on a single installation so far, and some parts not yet (see below). Bug reports and feedback are very welcome. *Versione italiana più sotto.*
 
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=notsirc&repository=ha-loyalty-hub&category=integration)
+
 <p align="center">
   <img src="docs/screenshots/v0.2-griglia-mobile.jpg" alt="Loyalty Hub panel on a phone" width="280">
 </p>
@@ -26,6 +28,10 @@ A Home Assistant integration for the **loyalty cards and vouchers** of the whole
 ## Installation
 
 ### HACS (custom repository)
+
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=notsirc&repository=ha-loyalty-hub&category=integration)
+
+Click the button above (it opens HACS in your own Home Assistant), or add it by hand:
 1. HACS → ⋮ menu → *Custom repositories* → add `https://github.com/notsirc/ha-loyalty-hub`, type *Integration*.
 2. Install **Loyalty Hub** and restart Home Assistant.
 
@@ -34,6 +40,9 @@ A Home Assistant integration for the **loyalty cards and vouchers** of the whole
 2. Restart Home Assistant.
 
 ### Setup
+
+[![Open your Home Assistant instance and start setting up Loyalty Hub.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=loyalty_hub)
+
 *Settings → Devices & services → Add integration → Loyalty Hub*. The setup suggests a free Logo.dev key (one per household) for better logos; you can skip it. In the **Options** you can change the logo services, the price comparison sites (`Name|https://site/search?q={query}`, one per line) and the days of notice before an expiry.
 
 After an update, if the panel or the card look old in the Companion app, clear the frontend cache (Companion app → Settings → Troubleshooting).
@@ -69,6 +78,12 @@ npm run typecheck && npm run i18n:check
 
 `frontend/dev/index.html` is a mock of Home Assistant with fake users (Alice, Bob, Carol) to try the interface in a browser: serve the repository root (for example `python -m http.server`) and open `/frontend/dev/index.html`.
 
+## How this project is made: vibe coding
+
+Loyalty Hub is openly a **vibe-coded** project: the code was written with an AI coding assistant (Anthropic's Claude, through Claude Code), following my ideas, decisions and feedback. My part: decide every feature, try each version on my own Home Assistant and phone, and ask for changes until it worked the way I wanted.
+
+To keep it trustworthy anyway, the project has automated tests for the core logic (sharing, permissions, imports), type checks, a translation check and Home Assistant's own validators running on every change, and a privacy-first design (no data leaves your Home Assistant except logo lookups). Still, please read the code if you want to be sure, and report anything odd.
+
 ## Credits
 
 Inspired by [Wallet-Assistant](https://github.com/myTselectionPublic/Wallet-Assistant) (itself based on Card Wallet), a loyalty card wallet for Home Assistant. Loyalty Hub is a separate project written from scratch; a few lines of its import code come from Wallet-Assistant (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -83,7 +98,8 @@ Inspired by [Wallet-Assistant](https://github.com/myTselectionPublic/Wallet-Assi
 
 **Loyalty Hub** raccoglie le **tessere fedeltà e i buoni** di tutta la famiglia in Home Assistant: pannello nella barra laterale, card Lovelace, notifica quando entri in un negozio e avvisi di scadenza. I dati restano nel tuo Home Assistant.
 
-- **Stato:** beta (0.7.0). Segnalazioni e suggerimenti sono benvenuti nelle *Issues*.
+- **Stato:** beta (0.7.0). Progetto fatto apertamente in **vibe coding**: il codice l'ha scritto un assistente AI (Claude, con Claude Code) seguendo idee, scelte e prove dell'autore. Ci sono comunque test automatici e i controlli di Home Assistant e HACS.
+- **Installazione rapida:** pulsante "Open your Home Assistant instance" qui sopra (apre HACS nel tuo Home Assistant). Segnalazioni e suggerimenti sono benvenuti nelle *Issues*.
 - **Installazione:** HACS → ⋮ → *Repository personalizzati* → `https://github.com/notsirc/ha-loyalty-hub`, categoria *Integrazione*; poi riavvia HA e aggiungi l'integrazione da *Impostazioni → Dispositivi e servizi*. In alternativa copia `custom_components/loyalty_hub` a mano.
 - **Logo.dev:** la configurazione consiglia una chiave gratuita (una per casa) per avere loghi migliori; si può saltare.
 - **Privacy:** le tessere private non le vede nessun altro, nemmeno gli amministratori (salvo l'opzione "l'admin vede tutto", che avvisa gli utenti). Servizi esterni solo per cercare i loghi.
