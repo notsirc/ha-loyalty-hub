@@ -1,4 +1,5 @@
 import { wordmarkColor } from "./logo";
+import type { I18nKey, Translate } from "./i18n";
 import type { Card, PriceCompareSite, UserPrefs } from "./types";
 
 /** Defines a custom element only once (both bundles may ship the same shared elements). */
@@ -120,3 +121,47 @@ export function userPriceSites(
   if (!Array.isArray(chosen)) return sites;
   return sites.filter((s) => chosen.includes(s.name));
 }
+
+/**
+ * §17.8: spoken name of a color for screen readers ("Dark blue"), instead of the hex code.
+ * Hue/lightness buckets; greys by lightness; dark orange/red = brown.
+ */
+export function colorName(hex: string, t: Translate): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+  }
+  let key: I18nKey;
+  if (s < 0.15 || d < 0.08) {
+    if (l < 0.12) return cap(t("color_name_black"));
+    if (l > 0.92) return cap(t("color_name_white"));
+    key = "color_name_gray";
+  } else if (h >= 10 && h < 40 && l < 0.3) {
+    return cap(t("color_name_brown"));
+  } else if (h < 12 || h >= 345) key = "color_name_red";
+  else if (h < 40) key = "color_name_orange";
+  else if (h < 66) key = "color_name_yellow";
+  else if (h < 160) key = "color_name_green";
+  else if (h < 195) key = "color_name_teal";
+  else if (h < 250) key = "color_name_blue";
+  else if (h < 290) key = "color_name_purple";
+  else key = "color_name_pink";
+  const name = t(key);
+  if (l < 0.3) return cap(t("color_dark", { name }));
+  if (l > 0.72) return cap(t("color_light", { name }));
+  return cap(name);
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

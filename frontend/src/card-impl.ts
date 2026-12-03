@@ -2,14 +2,14 @@
 // <loyalty-hub-card-impl> receives `config` and `hass` from <loyalty-hub-card>.
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import { ChangeBatcher, errorMessage, getPrefs, getSettings, listCards, markUsed, subscribeChanges } from "./api";
+import { ChangeBatcher, errorMessage, getPrefs, listCards, markUsed, setPrefs, subscribeChanges } from "./api";
 import { FORMAT_LABELS } from "./barcode";
 import { dropOtherUsersLogos } from "./logo";
 import { ensureLanguage, getLanguage, languageReady, makeT } from "./i18n";
 import { sharedStyles } from "./styles";
 import { computeGroups, pickTab, rememberTab, tabLabel, type CardGroup } from "./groups";
-import { baseOrder, sections } from "./ordering";
-import { featureOn, sortCards, type Card, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "./types";
+import { baseOrder, manualGroups, manualOrderFromKeys, sections } from "./ordering";
+import { autoUsedMs, sortCards, type Card, type HomeAssistant, type UserPrefs } from "./types";
 import { defineElement, formatMoney, navigate } from "./util";
 import "./components/lh-barcode";
 import "./components/lh-card-tile";
@@ -17,13 +17,19 @@ import "./components/lh-dialog";
 import "./components/lh-cashier-view";
 import type { CashierTab } from "./components/lh-cashier-view";
 import { AutoUsedTimer, observeVisible } from "./components/lh-helpers";
+import "./components/lh-reorder";
+import type { ReorderItem } from "./components/lh-reorder";
 
 export type CardMode = "auto" | "all" | "favorites" | "nearby";
+/** Modes of the selector (§16.3). */
 export const CARD_MODES: readonly CardMode[] = ["auto", "all", "favorites", "nearby"];
+/** §17.7: modes of the configuration ("manual" = the user's manual order, pure). */
+export type ConfigMode = CardMode | "manual";
+export const CONFIG_MODES: readonly ConfigMode[] = [...CARD_MODES, "manual"];
 export interface LoyaltyHubCardConfig {
   type: string;
-  /** §16.3: initial mode (default "auto", also for configs saved without `mode`). */
-  mode?: CardMode;
+  /** §16.3: initial mode (default "auto", also for configs saved without `mode`). §17.7: or "manual". */
+  mode?: ConfigMode;
   max_items?: number;
   /** §16.3: selector under the title (default true); off = always `mode`. */
   show_selector?: boolean;
@@ -45,6 +51,27 @@ function readMode(userId: string | undefined): CardMode | null {
 function writeMode(userId: string | undefined, mode: CardMode) {
   try {
     localStorage.setItem(modeKey(userId), mode);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** §17.7: "Manual order" switch of the card, per user and dashboard view (this device only). */
+const manualKey = (userId: string | undefined) =>
+  `loyalty_hub:card_manual:${userId ?? ""}:${typeof location !== "undefined" ? location.pathname : ""}`;
+
+function readManual(userId: string | undefined): boolean | null {
+  try {
+    const v = localStorage.getItem(manualKey(userId));
+    return v === "1" ? true : v === "0" ? false : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeManual(userId: string | undefined, on: boolean) {
+  try {
+    localStorage.setItem(manualKey(userId), on ? "1" : "0");
   } catch {
     /* ignore */
   }
@@ -75,6 +102,10 @@ export class LoyaltyHubCard extends LitElement {
   @state() private _config: LoyaltyHubCardConfig = { type: "custom:loyalty-hub-card", mode: "auto", max_items: 6, show_selector: true };
   /** §16.3: mode chosen with the selector (undefined = not read yet from localStorage). */
   @state() private _chosen: CardMode | null | undefined = undefined;
+  /** §17.7: "Manual order" switch (undefined = not read yet, null = never touched on this device). */
+  @state() private _manualChosen: boolean | null | undefined = undefined;
+  @state() private _reorderOpen = false;
+  @state() private _reorderBusy = false;
   @state() private _cards: Card[] = [];
   @state() private _loaded = false;
   @state() private _error = "";
@@ -82,7 +113,6 @@ export class LoyaltyHubCard extends LitElement {
   /** §15.3: key of the group of the opened card (its tabs are shown in the dialog). */
   @state() private _openGroup: string | null = null;
   @state() private _prefs: UserPrefs | null = null;
-  @state() private _settings: LoyaltySettings | null = null;
   @state() private _busy = false;
   @state() private _cashier = false;
   @state() private _toast = "";
@@ -105,7 +135,7 @@ export class LoyaltyHubCard extends LitElement {
   setConfig(config: LoyaltyHubCardConfig): void {
     if (!config) throw new Error("Invalid configuration");
     const mode = config.mode ?? "auto";
-    if (!CARD_MODES.includes(mode)) throw new Error(`Invalid mode: ${mode}`);
+    if (!CONFIG_MODES.includes(mode)) throw new Error(`Invalid mode: ${mode}`);
     const max = Number(config.max_items ?? 6);
     this._config = {
       ...config, mode, max_items: Number.isFinite(max) && max > 0 ? Math.floor(max) : 6,
@@ -121,7 +151,24 @@ export class LoyaltyHubCard extends LitElement {
   static override styles = [sharedStyles, css`
     ha-card { padding: 12px 16px 8px; }
     .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .head .title { flex: 1; font-size: 1.2em; font-weight: 500; }
+    .head .title { flex: 1; font-size: 1.2em; font-weight: 500; min-width: 0; }
+    .switch {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85em;
+      color: var(--secondary-text-color); min-height: 40px; flex: none;
+    }
+    .switch input {
+      appearance: none; -webkit-appearance: none; width: 36px; height: 20px; border-radius: 10px; margin: 0;
+      background: var(--divider-color); position: relative; cursor: pointer; flex: none; transition: background 0.15s;
+    }
+    .switch input::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    .switch input:checked { background: var(--primary-color); }
+    .switch input:checked::after { transform: translateX(16px); }
+    .switch input:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+    .reorder-row { display: flex; margin: 0 0 10px; }
+    .reorder-row .btn { min-height: 36px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
     .empty { color: var(--secondary-text-color); padding: 8px 0 12px; }
     .empty .link {
@@ -179,6 +226,8 @@ export class LoyaltyHubCard extends LitElement {
   }
 
   protected override updated(): void {
+    // §17.2: personal "auto used" delay (or off).
+    this._auto.setDelay(autoUsedMs(this._prefs));
     // Observe the barcode of the opened card (inside the dialog) for the automatic "used".
     const id = this._open?.id ?? null;
     if (id !== this._observedFor) {
@@ -222,6 +271,7 @@ export class LoyaltyHubCard extends LitElement {
 
   protected override willUpdate(changed: Map<string, unknown>): void {
     if (this._chosen === undefined && this.hass?.user) this._chosen = readMode(this.hass.user.id);
+    if (this._manualChosen === undefined && this.hass?.user) this._manualChosen = readManual(this.hass.user.id);
     if (changed.has("hass") && this.hass && !this._initialized) {
       this._initialized = true;
       this._load();
@@ -233,9 +283,7 @@ export class LoyaltyHubCard extends LitElement {
     if (this._unsub || this._subscribing || !this.hass || !this.isConnected) return;
     this._subscribing = true;
     try {
-      const unsub = await subscribeChanges(this.hass, (ids) => this._batcher.push(ids), undefined, undefined, {
-        onSettings: () => { getSettings(this.hass).then((st) => { this._settings = st; }, () => undefined); },
-      });
+      const unsub = await subscribeChanges(this.hass, (ids) => this._batcher.push(ids));
       if (this.isConnected) this._unsub = unsub;
       else await unsub();
     } catch {
@@ -252,9 +300,8 @@ export class LoyaltyHubCard extends LitElement {
   }
 
   private async _load() {
-    // §15.3: the user's group view (prefs) and the features (cashier high contrast), best effort.
+    // §15.3/§17.2: the user's group view, order and personal options (prefs), best effort.
     getPrefs(this.hass).then((p) => { this._prefs = p; }, () => undefined);
-    getSettings(this.hass).then((st) => { this._settings = st; }, () => undefined);
     try {
       this._setCards(await listCards(this.hass));
       dropOtherUsersLogos(this.hass.user?.id).catch(() => undefined);
@@ -265,11 +312,47 @@ export class LoyaltyHubCard extends LitElement {
     }
   }
 
-  /** §16.3: the mode in use: the selector's choice (if shown and saved), otherwise the config. */
+  /** §16.3: the selector mode in use: the selector's choice (if shown and saved), otherwise the config. */
   private get _mode(): CardMode {
-    const initial = this._config.mode ?? "auto";
+    const cfg = this._config.mode ?? "auto";
+    const initial: CardMode = cfg === "manual" ? "auto" : cfg;
     if (this._config.show_selector === false) return initial;
     return this._chosen ?? initial;
+  }
+
+  /**
+   * §17.7: manual order in use. Without the selector: only `mode: manual` of the config. With the
+   * selector: the switch saved on this device, otherwise `mode: manual` of the config.
+   */
+  private get _manual(): boolean {
+    const cfg = this._config.mode === "manual";
+    if (this._config.show_selector === false) return cfg;
+    return this._manualChosen ?? cfg;
+  }
+
+  private _setManual(on: boolean) {
+    this._manualChosen = on;
+    writeManual(this.hass?.user?.id, on);
+  }
+
+  /** §17.7: "Reorder cards" → the same manual_order as the panel's "Reorder" (per user). */
+  private async _saveOrder(keys: string[]) {
+    const ids = manualOrderFromKeys(keys, manualGroups(this._cards, this._prefs, this.hass?.user?.id));
+    this._reorderBusy = true;
+    try {
+      this._prefs = await setPrefs(this.hass, { manual_order: ids });
+      this._reorderOpen = false;
+    } catch (err) {
+      this._showToast(makeT(this.hass)("error_generic", { msg: errorMessage(err) }), true);
+    } finally {
+      this._reorderBusy = false;
+    }
+  }
+
+  private _reorderItems(): ReorderItem[] {
+    return manualGroups(this._cards, this._prefs, this.hass?.user?.id).active.map((g) => ({
+      key: g.key, label: g.name || g.cards[0].name, color: g.cards[0].color, count: g.cards.length,
+    }));
   }
 
   private _setMode(mode: CardMode) {
@@ -297,11 +380,18 @@ export class LoyaltyHubCard extends LitElement {
    * mode; `first` = the card the group opens on (the matching one for favorites/nearby).
    */
   private _visibleGroups(): { group: CardGroup; first: Card }[] {
+    if (this._manual) {
+      // §17.7: pure manual order (no near/favorites first), archived cards excluded.
+      const userId = this.hass?.user?.id;
+      return manualGroups(this._cards, this._prefs, userId).active
+        .map((group) => ({ group, first: pickTab(group, { userId, hass: this.hass }) }))
+        .slice(0, this._config.max_items ?? 6);
+    }
     const match = this._matcher();
     const mode = this._mode;
     const own = this._cards.filter((c) => !c.admin_view);
     // §16.3 "auto": the panel's order (habits or manual order), then near / favorites / the rest.
-    const manualOn = featureOn("manual_order", this._settings, this._prefs) && this._prefs?.list_order === "manual";
+    const manualOn = this._prefs?.list_order === "manual";
     const cards = mode === "auto" ? baseOrder(own, this._prefs, manualOn) : sortCards(own);
     let groups = computeGroups(cards, this._prefs, this.hass?.user?.id);
     if (mode === "auto") {
@@ -405,8 +495,10 @@ export class LoyaltyHubCard extends LitElement {
     const lang = getLanguage(this.hass);
     const visible = this._visibleGroups();
     const tabs = this._openTabs;
-    const hc = featureOn("high_contrast_cashier", this._settings, this._prefs) && !!this._prefs?.cashier_high_contrast;
+    const hc = !!this._prefs?.cashier_high_contrast;
     const mode = this._mode;
+    const manual = this._manual;
+    const selector = this._config.show_selector !== false;
     const o = this._open;
     const openGroup = this._openGroupObj();
     return html`
@@ -414,8 +506,15 @@ export class LoyaltyHubCard extends LitElement {
         <div class="head">
           <ha-icon icon="mdi:wallet-membership"></ha-icon>
           <span class="title">${t("app_title")}</span>
+          ${selector ? html`<label class="switch">${t("card_manual_order")}
+            <input type="checkbox" role="switch" .checked=${manual}
+              @change=${(e: Event) => this._setManual((e.target as HTMLInputElement).checked)} /></label>` : nothing}
         </div>
-        ${this._config.show_selector !== false ? this._renderSelector(t, mode) : nothing}
+        ${selector && manual ? html`<div class="reorder-row">
+            <button class="btn" title=${t("card_reorder_title")} @click=${() => { this._reorderOpen = true; }}>
+              <ha-icon icon="mdi:swap-vertical"></ha-icon>${t("card_reorder")}</button>
+          </div>`
+          : selector ? this._renderSelector(t, mode) : nothing}
         ${!this._loaded ? html`<div class="empty">${t("loading")}</div>`
           : this._error && !this._cards.length ? html`<div class="empty error-text">${t("error_generic", { msg: this._error })}</div>`
           : visible.length ? html`<div class="grid">
@@ -423,7 +522,7 @@ export class LoyaltyHubCard extends LitElement {
                 language=${lang} layout="grid" .groupCount=${group.cards.length} displayName=${group.name ?? ""}
                 @click=${() => this._openCard(group, first)}></lh-card-tile>`)}
             </div>`
-          : this._renderEmpty(t, mode)}
+          : manual ? html`<div class="empty">${t("no_cards_card")}</div>` : this._renderEmpty(t, mode)}
         <div class="footer">
           <a href=${HUB_PATH} @click=${(e: Event) => this._openHub(e)}>${t("open_hub")}</a>
         </div>
@@ -455,6 +554,11 @@ export class LoyaltyHubCard extends LitElement {
         <button slot="actions" class="btn primary" ?disabled=${this._busy} @click=${this._markUsed}>
           <ha-icon icon="mdi:check-circle"></ha-icon>${t("mark_used")}</button>
       </lh-dialog>
+      ${selector && manual ? html`<lh-reorder .open=${this._reorderOpen} .t=${t} .busy=${this._reorderBusy}
+        heading=${t("card_reorder_title")} hint=${t("card_reorder_hint")}
+        .items=${this._reorderOpen ? this._reorderItems() : []}
+        @reorder-done=${(e: CustomEvent<{ keys: string[] }>) => this._saveOrder(e.detail.keys)}
+        @closed=${() => { this._reorderOpen = false; }}></lh-reorder>` : nothing}
     `;
   }
 }

@@ -17,7 +17,6 @@ STORAGE_VERSION: Final = 1
 SAVE_DELAY: Final = 1
 
 CONF_PRICE_COMPARE: Final = "price_compare"
-CONF_EXPIRY_WARNING_DAYS: Final = "expiry_warning_days"
 
 # Dispatcher signal; payload: list[Card] snapshots (before and/or after a change).
 SIGNAL_CARDS_CHANGED: Final = f"{DOMAIN}_cards_changed"

@@ -17,11 +17,8 @@ F_SHOPPING_LIST = "shopping_list"
 F_UNUSED_REMINDER = "unused_reminder"
 F_POINTS_HISTORY = "points_history"
 F_POINTS_EXPIRY = "points_expiry"
-F_DEFAULT_SHARING = "default_sharing"
-F_MANUAL_ORDER = "manual_order"
-F_LOW_BALANCE = "low_balance"
-F_FIND_BY_CODE = "find_by_code"
-F_HIGH_CONTRAST_CASHIER = "high_contrast_cashier"
+# §17.1: default_sharing, manual_order, low_balance, find_by_code and
+# high_contrast_cashier are no longer admin features (personal preferences).
 
 FEATURE_IDS: tuple[str, ...] = (
     F_NFC,
@@ -29,15 +26,10 @@ FEATURE_IDS: tuple[str, ...] = (
     F_UNUSED_REMINDER,
     F_POINTS_HISTORY,
     F_POINTS_EXPIRY,
-    F_DEFAULT_SHARING,
-    F_MANUAL_ORDER,
-    F_LOW_BALANCE,
-    F_FIND_BY_CODE,
-    F_HIGH_CONTRAST_CASHIER,
 )
 # Features a user may switch off for himself (column "per utente" = yes).
 PER_USER_FEATURES: frozenset[str] = frozenset(
-    {F_NFC, F_SHOPPING_LIST, F_UNUSED_REMINDER, F_POINTS_HISTORY, F_POINTS_EXPIRY, F_FIND_BY_CODE}
+    {F_NFC, F_SHOPPING_LIST, F_UNUSED_REMINDER, F_POINTS_HISTORY, F_POINTS_EXPIRY}
 )
 
 # NFC (§15.5): links per user, tag ids are opaque strings.

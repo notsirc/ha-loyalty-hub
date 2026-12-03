@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Country",
           "price_compare": "Price comparison sites",
-          "expiry_warning_days": "Expiry warning (days)",
           "logo_providers": "Online logo search providers",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "Test the key before saving",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Users can choose up to two countries of their own in the panel settings.",
           "price_compare": "`{query}` is replaced with the searched text.",
-          "expiry_warning_days": "Notify cards and vouchers expiring within this many days.",
           "logo_providers": "Leave empty to allow only uploaded logos.",
           "logo_dev_token": "Leave empty to keep the saved key. Starts with pk_.",
           "test_logo_dev_key": "Sends one request to Logo.dev with the new key; if it does not work the form stays open.",

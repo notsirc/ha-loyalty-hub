@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Ülke",
           "price_compare": "Fiyat karşılaştırma siteleri",
-          "expiry_warning_days": "Son kullanma uyarısı (gün)",
           "logo_providers": "Çevrimiçi logo arama hizmetleri",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "Kaydetmeden önce anahtarı test et",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Kullanıcılar panel ayarlarında en fazla iki ülke seçebilir.",
           "price_compare": "`{query}` aranan metinle değiştirilir.",
-          "expiry_warning_days": "Bu kadar gün içinde süresi dolacak kartlar ve kuponlar için bildir.",
           "logo_providers": "Yalnızca yüklenen logolara izin vermek için boş bırak.",
           "logo_dev_token": "Kayıtlı anahtarı korumak için boş bırak. pk_ ile başlar.",
           "test_logo_dev_key": "Yeni anahtarla Logo.dev'e bir istek gönderir; çalışmazsa form açık kalır.",

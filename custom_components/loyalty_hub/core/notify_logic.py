@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-from collections.abc import Iterable, Mapping, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -186,16 +186,39 @@ def count_expiring_vouchers(
     return sum(1 for c in expiring_cards(cards, today, warning_days) if c.kind == KIND_VOUCHER)
 
 
+# §17.2: warning days per owner (a fixed number or a function owner_id -> days).
+WarningDays = int | Callable[[str], int]
+
+
+def _days_of(warning_days: WarningDays, owner_id: str) -> int:
+    return warning_days(owner_id) if callable(warning_days) else warning_days
+
+
+def _per_owner(
+    cards: Iterable[Card],
+    today: date,
+    warning_days: WarningDays,
+    select: Callable[[list[Card], date, int], list[Card]],
+) -> list[Card]:
+    by_owner: dict[str, list[Card]] = {}
+    for card in cards:
+        by_owner.setdefault(card.owner_id, []).append(card)
+    out: list[Card] = []
+    for owner_id, owned in by_owner.items():
+        out.extend(select(owned, today, _days_of(warning_days, owner_id)))
+    return out
+
+
 def expiry_due(
     cards: Iterable[Card],
     today: date,
-    warning_days: int,
+    warning_days: WarningDays,
     notify_log: Mapping[str, str],
 ) -> list[Card]:
-    """Expiring cards whose owner has not been notified yet for that expiry."""
+    """Expiring cards (owner's window) whose owner has not been notified yet for that expiry."""
     return [
         c
-        for c in expiring_cards(cards, today, warning_days)
+        for c in _per_owner(cards, today, warning_days, expiring_cards)
         if expiry_log_key(c.owner_id, c.id, c.expiry or "") not in notify_log
     ]
 
@@ -302,12 +325,12 @@ def points_expiring_cards(
 
 
 def points_expiry_due(
-    cards: Iterable[Card], today: date, warning_days: int, notify_log: Mapping[str, str]
+    cards: Iterable[Card], today: date, warning_days: WarningDays, notify_log: Mapping[str, str]
 ) -> list[Card]:
-    """Owner only (as §6), once per date (`pexp:<user>:<card>:<date>`)."""
+    """Owner only (as §6), once per date (`pexp:<user>:<card>:<date>`), owner's window."""
     return [
         c
-        for c in points_expiring_cards(cards, today, warning_days)
+        for c in _per_owner(cards, today, warning_days, points_expiring_cards)
         if points_expiry_log_key(c.owner_id, c.id, c.points_expiry or "") not in notify_log
     ]
 

@@ -31,7 +31,8 @@ class LoyaltyHubCardLoader extends HTMLElement {
   setConfig(config: CardConfig): void {
     if (!config) throw new Error("Invalid configuration");
     const mode = config.mode ?? "auto";
-    if (!["auto", "all", "favorites", "nearby"].includes(mode)) throw new Error(`Invalid mode: ${mode}`);
+    // §17.7: "manual" = the user's manual order.
+    if (!["auto", "all", "favorites", "nearby", "manual"].includes(mode)) throw new Error(`Invalid mode: ${mode}`);
     this._config = config;
     this._impl?.setConfig(config);
   }

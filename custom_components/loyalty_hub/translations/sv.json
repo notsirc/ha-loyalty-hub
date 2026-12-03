@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Land",
           "price_compare": "Prisjämförelsesajter",
-          "expiry_warning_days": "Varning före utgång (dagar)",
           "logo_providers": "Leverantörer för logotypsökning online",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "Testa nyckeln innan du sparar",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Användare kan välja upp till två egna länder i panelens inställningar.",
           "price_compare": "`{query}` ersätts med den sökta texten.",
-          "expiry_warning_days": "Avisera om kort och värdebevis som går ut inom så många dagar.",
           "logo_providers": "Lämna tomt för att bara tillåta uppladdade logotyper.",
           "logo_dev_token": "Lämna tomt för att behålla den sparade nyckeln. Börjar med pk_.",
           "test_logo_dev_key": "Skickar en förfrågan till Logo.dev med den nya nyckeln; om den inte fungerar förblir formuläret öppet.",

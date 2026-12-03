@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Kraj",
           "price_compare": "Serwisy porównywania cen",
-          "expiry_warning_days": "Ostrzeżenie o wygaśnięciu (dni)",
           "logo_providers": "Dostawcy wyszukiwania logo online",
           "logo_dev_token": "Publishable key Logo.dev",
           "test_logo_dev_key": "Przetestuj klucz przed zapisaniem",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Użytkownicy mogą wybrać maksymalnie dwa własne kraje w ustawieniach panelu.",
           "price_compare": "`{query}` jest zastępowane wyszukiwanym tekstem.",
-          "expiry_warning_days": "Powiadamiaj o kartach i bonach wygasających w ciągu tylu dni.",
           "logo_providers": "Pozostaw puste, aby zezwolić tylko na przesłane logo.",
           "logo_dev_token": "Pozostaw puste, aby zachować zapisany klucz. Zaczyna się od pk_.",
           "test_logo_dev_key": "Wysyła jedno zapytanie do Logo.dev z nowym kluczem; jeśli nie działa, formularz pozostaje otwarty.",

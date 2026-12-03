@@ -1,8 +1,8 @@
 """In-memory logo previews (ARCHITETTURA §14.2 "Prima/Dopo"). Pure Python.
 
 A preview is a downloaded, validated candidate that is NOT saved: it is bound to
-the user and the card, expires after 10 minutes, and each user keeps at most 5
-(the oldest is dropped). Nothing is persisted.
+the user and the card (or to no card, card_id "", §17.3), expires after 10
+minutes, and each user keeps at most 12 (the oldest is dropped). Nothing is persisted.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 PREVIEW_TTL = timedelta(minutes=10)
-MAX_PREVIEWS_PER_USER = 5
+MAX_PREVIEWS_PER_USER = 12
 
 
 def new_preview_id() -> str:
@@ -68,10 +68,11 @@ class PreviewStore:
         return preview
 
     def get(self, preview_id: str, user_id: str, card_id: str, now: datetime) -> Preview | None:
-        """The preview if it exists, is not expired and belongs to this user and card."""
+        """The preview if it exists, is not expired, belongs to this user and to this card
+        or to no card (§17.3: searched before the card existed)."""
         self.prune(now)
         item = self._items.get(preview_id)
-        if item is None or item.user_id != user_id or item.card_id != card_id:
+        if item is None or item.user_id != user_id or item.card_id not in ("", card_id):
             return None
         return item
 

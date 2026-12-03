@@ -13,11 +13,6 @@ export const FEATURE_LABELS: Record<FeatureId, { name: I18nKey; hint: I18nKey }>
   unused_reminder: { name: "feature_unused_reminder", hint: "feature_unused_reminder_hint" },
   points_history: { name: "feature_points_history", hint: "feature_points_history_hint" },
   points_expiry: { name: "feature_points_expiry", hint: "feature_points_expiry_hint" },
-  default_sharing: { name: "feature_default_sharing", hint: "feature_default_sharing_hint" },
-  manual_order: { name: "feature_manual_order", hint: "feature_manual_order_hint" },
-  low_balance: { name: "feature_low_balance", hint: "feature_low_balance_hint" },
-  find_by_code: { name: "feature_find_by_code", hint: "feature_find_by_code_hint" },
-  high_contrast_cashier: { name: "feature_high_contrast_cashier", hint: "feature_high_contrast_cashier_hint" },
 };
 
 /**

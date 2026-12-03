@@ -24,13 +24,11 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_ADMIN_FULL_ACCESS,
     CONF_DEFAULT_COUNTRY,
-    CONF_EXPIRY_WARNING_DAYS,
     CONF_LOGO_DEV_TOKEN,
     CONF_LOGO_MAX_FILES,
     CONF_LOGO_MAX_MB,
     CONF_LOGO_PROVIDERS,
     CONF_PRICE_COMPARE,
-    DEFAULT_EXPIRY_WARNING_DAYS,
     DEFAULT_PRICE_COMPARE,
     DOMAIN,
     NAME,
@@ -40,15 +38,12 @@ from .core.logo_key import LogoKeyError, key_test_error, validate_user_key
 from .core.logo_sources import PROVIDER_LOGO_DEV, PROVIDER_ORDER
 from .core.price_sites import default_price_sites, suggested_price_sites
 from .core.settings import (
-    MAX_EXPIRY_WARNING_DAYS,
     MAX_LOGO_MAX_FILES,
     MAX_LOGO_MAX_MB,
-    MIN_EXPIRY_WARNING_DAYS,
     MIN_LOGO_MAX_FILES,
     MIN_LOGO_MAX_MB,
     format_price_sites,
     parse_price_sites,
-    sanitize_expiry_days,
     sanitize_logo_max_files,
     sanitize_logo_max_mb,
     sanitize_price_sites,
@@ -130,7 +125,6 @@ class LoyaltyHubConfigFlow(ConfigFlow, domain=DOMAIN):
                 options: dict[str, Any] = {
                     # §14.3: the suggested sites of the chosen country, else the generic list.
                     CONF_PRICE_COMPARE: default_price_sites(country),
-                    CONF_EXPIRY_WARNING_DAYS: DEFAULT_EXPIRY_WARNING_DAYS,
                     CONF_LOGO_PROVIDERS: providers,
                     CONF_DEFAULT_COUNTRY: country,
                 }
@@ -169,9 +163,6 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
         sites_text = format_price_sites(
             sanitize_price_sites(options.get(CONF_PRICE_COMPARE, DEFAULT_PRICE_COMPARE))
         )
-        days = sanitize_expiry_days(
-            options.get(CONF_EXPIRY_WARNING_DAYS, DEFAULT_EXPIRY_WARNING_DAYS)
-        )
         providers = [p for p in options.get(CONF_LOGO_PROVIDERS) or [] if p in PROVIDER_ORDER]
         max_files = sanitize_logo_max_files(options.get(CONF_LOGO_MAX_FILES))
         max_mb = sanitize_logo_max_mb(options.get(CONF_LOGO_MAX_MB))
@@ -182,7 +173,6 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
         test_key = True
         if user_input is not None:
             sites_text = user_input.get(CONF_PRICE_COMPARE, "")
-            days = sanitize_expiry_days(user_input.get(CONF_EXPIRY_WARNING_DAYS, days))
             providers = [p for p in user_input.get(CONF_LOGO_PROVIDERS) or [] if p in PROVIDER_ORDER]
             max_files = sanitize_logo_max_files(user_input.get(CONF_LOGO_MAX_FILES, max_files))
             max_mb = sanitize_logo_max_mb(user_input.get(CONF_LOGO_MAX_MB, max_mb))
@@ -209,7 +199,6 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
             if not errors:
                 data: dict[str, Any] = {
                     CONF_PRICE_COMPARE: sites,
-                    CONF_EXPIRY_WARNING_DAYS: days,
                     CONF_LOGO_PROVIDERS: providers,
                     CONF_LOGO_MAX_FILES: max_files,
                     CONF_LOGO_MAX_MB: max_mb,
@@ -225,14 +214,6 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
                 vol.Required(CONF_DEFAULT_COUNTRY, default=country): _country_selector(),
                 vol.Optional(CONF_PRICE_COMPARE, default=sites_text): TextSelector(
                     TextSelectorConfig(multiline=True)
-                ),
-                vol.Required(CONF_EXPIRY_WARNING_DAYS, default=days): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_EXPIRY_WARNING_DAYS,
-                        max=MAX_EXPIRY_WARNING_DAYS,
-                        step=1,
-                        mode=NumberSelectorMode.BOX,
-                    )
                 ),
                 vol.Optional(CONF_LOGO_PROVIDERS, default=providers): _providers_selector(),
                 # No default: the stored token is never sent to the browser.

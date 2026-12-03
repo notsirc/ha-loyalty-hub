@@ -189,6 +189,13 @@ def test_prefs():
         "manual_order": [],
         "low_balance_threshold": None,
         "cashier_high_contrast": False,
+        # v0.8.0 (§17.2)
+        "find_by_code": True,
+        "expiry_warning_days": 7,
+        "auto_used": True,
+        "auto_used_seconds": 4,
+        "logo_search_unified": True,
+        "notify_chosen": False,
     }
     update_prefs(p, {"language": "pt_br"})
     assert p.language == "pt-BR"

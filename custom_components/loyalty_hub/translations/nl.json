@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Land",
           "price_compare": "Prijsvergelijkingssites",
-          "expiry_warning_days": "Waarschuwing voor verlopen (dagen)",
           "logo_providers": "Aanbieders voor online logo's zoeken",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "Sleutel testen voor het opslaan",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Gebruikers kunnen in de instellingen van het paneel tot twee eigen landen kiezen.",
           "price_compare": "`{query}` wordt vervangen door de gezochte tekst.",
-          "expiry_warning_days": "Melden over kaarten en tegoedbonnen die binnen zoveel dagen verlopen.",
           "logo_providers": "Leeg laten om alleen geüploade logo's toe te staan.",
           "logo_dev_token": "Leeg laten om de opgeslagen sleutel te houden. Begint met pk_.",
           "test_logo_dev_key": "Stuurt één verzoek met de nieuwe sleutel naar Logo.dev; als hij niet werkt, blijft het formulier open.",

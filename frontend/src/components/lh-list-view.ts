@@ -2,11 +2,11 @@ import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import { setPrefs } from "../api";
 import { computeGroups, firstMatching, pickTab, type CardGroup } from "../groups";
-import { baseOrder, sections, sortManual } from "../ordering";
+import { baseOrder, manualGroups, manualOrderFromKeys, sections, sortManual } from "../ordering";
 import type { Translate } from "../i18n";
 import { isNearby, type Position } from "../nearby";
 import { sharedStyles } from "../styles";
-import { featureOn, type Card, type FeatureId, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "../types";
+import { expiryDays, featureOn, type Card, type FeatureId, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "../types";
 import { defineElement, fireEvent, formatDate, isArchived, priceCompareLinks, todayIso } from "../util";
 import "./lh-card-tile";
 import { featureErrorText } from "./lh-features-section";
@@ -15,7 +15,6 @@ import "./lh-reorder";
 import type { ReorderItem } from "./lh-reorder";
 
 /** §15.5 manual_order limit (server). */
-const MAX_MANUAL_ORDER = 2000;
 
 /** A tile of the list: a group (or single card), the card drawn on the tile and the card it opens on. */
 interface Entry { group: CardGroup; tile: Card; open: Card | null }
@@ -170,17 +169,17 @@ export class LhListView extends LitElement {
     return featureOn(id, this.settings, this.prefs);
   }
 
-  /** §15.5: manual order chosen by the user (and the feature is on). */
+  /** §15.5/§17.1: manual order chosen by the user (always available). */
   private get _manual(): boolean {
-    return this._on("manual_order") && this.prefs?.list_order === "manual";
+    return this.prefs?.list_order === "manual";
   }
 
   /**
-   * Cards expiring within `expiry_warning_days` (today included), archived/exhausted excluded;
+   * Cards expiring within the user's `expiry_warning_days` (§17.2, today included), archived/exhausted excluded;
    * §15.5: also points expiring (`points_expiry`) when that feature is on.
    */
   private _expiring(): ExpiryItem[] {
-    const days = this.settings?.expiry_warning_days ?? 7;
+    const days = expiryDays(this.prefs);
     if (!(days > 0)) return [];
     const today = todayIso();
     const limit = isoInDays(days);
@@ -226,7 +225,7 @@ export class LhListView extends LitElement {
   private _renderTile(e: Entry) {
     const t = this.t;
     const c = e.tile;
-    const threshold = this._on("low_balance") ? this.prefs?.low_balance_threshold : null;
+    const threshold = this.prefs?.low_balance_threshold ?? null;
     return html`<div class="tw">
       <lh-card-tile .card=${c} .hass=${this.hass} .t=${t} language=${this.language}
         layout=${this._layout} .groupCount=${e.group.cards.length} displayName=${e.group.name ?? ""} .lowBalance=${isLowBalance(c, threshold)}
@@ -309,10 +308,7 @@ export class LhListView extends LitElement {
   // ---- §15.5 manual order ----
   /** Every group in the manual order, split into active (reorderable) and archived. */
   private _manualGroups(): { active: CardGroup[]; archived: CardGroup[] } {
-    const ordered = sortManual(this.cards, this.prefs?.manual_order);
-    const groups = computeGroups(ordered, this.prefs, this.hass?.user?.id);
-    const isArch = (g: CardGroup) => g.cards.length === 1 && isArchived(g.cards[0]);
-    return { active: groups.filter((g) => !isArch(g)), archived: groups.filter(isArch) };
+    return manualGroups(this.cards, this.prefs, this.hass?.user?.id);
   }
 
   private _reorderItems(): ReorderItem[] {
@@ -324,22 +320,10 @@ export class LhListView extends LitElement {
   /** A group takes the position of its first card: its cards are written one after the other. */
   private async _saveOrder(keys: string[]) {
     if (!this.hass) return;
-    const { active, archived } = this._manualGroups();
-    const byKey = new Map(active.map((g) => [g.key, g]));
-    const ids: string[] = [];
-    const used = new Set<string>();
-    const add = (g: CardGroup | undefined) => {
-      if (!g || used.has(g.key)) return;
-      used.add(g.key);
-      g.cards.forEach((c) => ids.push(c.id));
-    };
-    keys.forEach((k) => add(byKey.get(k)));
-    // Groups that appeared meanwhile, then archived cards, keep their order at the end.
-    active.forEach(add);
-    archived.forEach(add);
+    const ids = manualOrderFromKeys(keys, this._manualGroups());
     this._reorderBusy = true;
     try {
-      const changes: Partial<UserPrefs> = { manual_order: ids.slice(0, MAX_MANUAL_ORDER) };
+      const changes: Partial<UserPrefs> = { manual_order: ids };
       const prefs = await setPrefs(this.hass, changes);
       fireEvent(this, "prefs-changed", { prefs });
       fireEvent(this, "show-toast", { message: this.t("saved") });
@@ -360,7 +344,7 @@ export class LhListView extends LitElement {
       ["vouchers", t("filter_vouchers")], ["shared", t("filter_shared")],
     ];
     const links = priceCompareLinks(this.settings?.price_compare, this._search);
-    const find = this._on("find_by_code") && !!this.hass;
+    const find = this.prefs?.find_by_code !== false && !!this.hass;
     const reorder = this._manual && !!this.hass && !this.onlyIds;
     const scope = this._scope;
     return html`

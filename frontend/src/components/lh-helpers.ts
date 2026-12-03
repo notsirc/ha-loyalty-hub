@@ -57,7 +57,20 @@ export class AutoUsedTimer {
   private _done = false;
   private _attached = false;
 
-  constructor(private readonly _cb: () => void, private readonly _ms = 4000) {}
+  /** null = switched off by the user (§17.2). */
+  private _ms: number | null;
+
+  constructor(private readonly _cb: () => void, ms: number | null = 4000) {
+    this._ms = ms;
+  }
+
+  /** §17.2: personal delay (ms) or null (off); a running countdown restarts with the new delay. */
+  setDelay(ms: number | null): void {
+    if (ms === this._ms) return;
+    this._ms = ms;
+    this._clear();
+    this._eval();
+  }
 
   attach(): void {
     if (this._attached) return;
@@ -85,7 +98,8 @@ export class AutoUsedTimer {
   }
 
   private get _running(): boolean {
-    return this._attached && !this._done && this._sources.size > 0 && document.visibilityState === "visible";
+    return this._ms !== null && this._attached && !this._done && this._sources.size > 0
+      && document.visibilityState === "visible";
   }
 
   private _clear() {
@@ -104,7 +118,7 @@ export class AutoUsedTimer {
       if (!this._running) return;
       this._done = true;
       this._cb();
-    }, this._ms);
+    }, this._ms ?? 4000);
   };
 }
 

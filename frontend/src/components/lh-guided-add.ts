@@ -10,7 +10,7 @@ import type { I18nKey, Translate } from "../i18n";
 import { normalizeFormat } from "../scanner";
 import { sharedStyles } from "../styles";
 import {
-  emptyCard, featureOn, type BarcodeFormat, type Card, type CardKind, type CountryShop, type EditableCard, type HaUser,
+  emptyCard, type BarcodeFormat, type Card, type CardKind, type CountryShop, type EditableCard, type HaUser,
   type HomeAssistant, type HouseholdShop, type LoyaltySettings, type UserPrefs,
 } from "../types";
 import { contrastText, defineElement, fireEvent, formatDate, safeColor } from "../util";
@@ -32,12 +32,12 @@ export function findDuplicate(cards: Card[] | undefined, code: string, exceptId?
   return cards.find((x) => x.id !== exceptId && (x.code ?? "").trim() === c);
 }
 
-/** §15.5 default_sharing: initial visibility / sharing of my new cards (empty when off or unset). */
+/** §15.5/§17.1 default sharing (personal preference): initial visibility / sharing of my new cards. */
 export function initialShare(
-  settings: LoyaltySettings | null | undefined, prefs: UserPrefs | null | undefined,
+  prefs: UserPrefs | null | undefined,
 ): Partial<Pick<EditableCard, "visibility" | "shared_with">> {
   const d = prefs?.default_share;
-  if (!d || !featureOn("default_sharing", settings, prefs)) return {};
+  if (!d) return {};
   if (d.visibility !== "shared" || !Array.isArray(d.shared_with) || !d.shared_with.length) {
     return { visibility: "private", shared_with: [] };
   }
@@ -168,7 +168,7 @@ export class LhGuidedAdd extends LitElement {
     const base = emptyCard(this.settings?.currency);
     return {
       ...base,
-      ...initialShare(this.settings, this.prefs),
+      ...initialShare(this.prefs),
       kind: this._kind,
       name: this._name.trim(),
       code: this._code.trim(),

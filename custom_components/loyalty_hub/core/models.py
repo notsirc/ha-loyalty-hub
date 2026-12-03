@@ -72,6 +72,11 @@ MAX_GROUP_NAME = 30  # §16.2
 MAX_MANUAL_ORDER = 2000
 TAB_MODES = ("auto", "manual")
 LIST_ORDERS = ("habits", "manual")
+# §17.2: personal preferences.
+AUTO_USED_SECONDS = (2, 4, 8, 15, 30)
+DEFAULT_AUTO_USED_SECONDS = 4
+DEFAULT_PREF_EXPIRY_DAYS = 7
+MAX_PREF_EXPIRY_DAYS = 60
 DEFAULT_LIST_ORDER = "habits"
 
 # §11.6: usage counters, 7 weekdays (Monday = 0) x 6 slots of 4 hours.
@@ -158,6 +163,12 @@ PREFS_EDITABLE: frozenset[str] = frozenset(
         "manual_order",
         "low_balance_threshold",
         "cashier_high_contrast",
+        # §17.2 (notify_chosen is server-only)
+        "find_by_code",
+        "expiry_warning_days",
+        "auto_used",
+        "auto_used_seconds",
+        "logo_search_unified",
     }
 )
 
@@ -467,6 +478,14 @@ class UserPrefs:
     manual_order: list[str] = field(default_factory=list)
     low_balance_threshold: float | None = None
     cashier_high_contrast: bool = False
+    # §17.2
+    find_by_code: bool = True
+    expiry_warning_days: int = DEFAULT_PREF_EXPIRY_DAYS
+    auto_used: bool = True
+    auto_used_seconds: int = DEFAULT_AUTO_USED_SECONDS
+    logo_search_unified: bool = True
+    # Server-only: True once the user (or the panel, §17.6) set notify_service.
+    notify_chosen: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Complete form (storage). asdict() deep-copies lists and dicts."""
@@ -522,6 +541,16 @@ class UserPrefs:
                 None, _v_threshold, data.get("low_balance_threshold")
             ),
             cashier_high_contrast=data.get("cashier_high_contrast") is True,
+            find_by_code=data.get("find_by_code", True) is not False,
+            expiry_warning_days=_lenient(
+                DEFAULT_PREF_EXPIRY_DAYS, _v_expiry_days, data.get("expiry_warning_days", 7)
+            ),
+            auto_used=data.get("auto_used", True) is not False,
+            auto_used_seconds=_lenient(
+                DEFAULT_AUTO_USED_SECONDS, _v_auto_seconds, data.get("auto_used_seconds", 4)
+            ),
+            logo_search_unified=data.get("logo_search_unified", True) is not False,
+            notify_chosen=data.get("notify_chosen") is True,
         )
 
 
@@ -1071,6 +1100,7 @@ def update_prefs(prefs: UserPrefs, changes: Any) -> UserPrefs:
     if unknown:
         raise _err(f"unknown prefs fields: {', '.join(sorted(map(str, unknown)))}")
     if "notify_service" in changes:
+        prefs.notify_chosen = True
         svc = changes["notify_service"]
         if svc in (None, ""):
             prefs.notify_service = None
@@ -1099,7 +1129,15 @@ def update_prefs(prefs: UserPrefs, changes: Any) -> UserPrefs:
         prefs.price_compare_sites = _v_price_sites(changes["price_compare_sites"])
     if "countries" in changes:
         prefs.countries = validate_countries(changes["countries"])
-    for key in ("grouping", "refuse_from_others", "inbox_notifications", "cashier_high_contrast"):
+    for key in (
+        "grouping",
+        "refuse_from_others",
+        "inbox_notifications",
+        "cashier_high_contrast",
+        "find_by_code",
+        "auto_used",
+        "logo_search_unified",
+    ):
         if key in changes:
             setattr(prefs, key, _v_bool(key, changes[key]))
     if "group_split" in changes:
@@ -1122,7 +1160,25 @@ def update_prefs(prefs: UserPrefs, changes: Any) -> UserPrefs:
         prefs.manual_order = _v_id_list("manual_order", changes["manual_order"], MAX_MANUAL_ORDER)
     if "low_balance_threshold" in changes:
         prefs.low_balance_threshold = _v_threshold(changes["low_balance_threshold"])
+    if "expiry_warning_days" in changes:
+        prefs.expiry_warning_days = _v_expiry_days(changes["expiry_warning_days"])
+    if "auto_used_seconds" in changes:
+        prefs.auto_used_seconds = _v_auto_seconds(changes["auto_used_seconds"])
     return prefs
+
+
+def _v_expiry_days(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise _err("expiry_warning_days must be an integer")
+    if not 0 <= value <= MAX_PREF_EXPIRY_DAYS:
+        raise _err(f"expiry_warning_days must be between 0 and {MAX_PREF_EXPIRY_DAYS}")
+    return value
+
+
+def _v_auto_seconds(value: Any) -> int:
+    if isinstance(value, bool) or value not in AUTO_USED_SECONDS:
+        raise _err(f"auto_used_seconds must be one of {', '.join(map(str, AUTO_USED_SECONDS))}")
+    return int(value)
 
 
 # ---------------------------------------------------------------- prefs validators (§15)

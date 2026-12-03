@@ -38,7 +38,6 @@
         "data": {
           "default_country": "País",
           "price_compare": "Sitios de comparación de precios",
-          "expiry_warning_days": "Aviso de caducidad (días)",
           "logo_providers": "Servicios de búsqueda de logos en línea",
           "logo_dev_token": "Publishable key de Logo.dev",
           "test_logo_dev_key": "Probar la clave antes de guardar",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Los usuarios pueden elegir hasta dos países propios en los ajustes del panel.",
           "price_compare": "`{query}` se sustituye por el texto buscado.",
-          "expiry_warning_days": "Avisar de las tarjetas y vales que caducan en este número de días.",
           "logo_providers": "Déjalo vacío para permitir solo logos subidos.",
           "logo_dev_token": "Déjalo vacío para mantener la clave guardada. Empieza por pk_.",
           "test_logo_dev_key": "Envía una solicitud a Logo.dev con la nueva clave; si no funciona, el formulario sigue abierto.",

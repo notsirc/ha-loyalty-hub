@@ -198,7 +198,7 @@ def test_other_prefs_validation():
     update_prefs(p, {
         "refuse_from_others": True,
         "inbox_notifications": False,
-        "features_off": ["nfc", "nfc", "find_by_code"],
+        "features_off": ["nfc", "nfc", "points_history"],
         "default_share": {"visibility": "shared", "shared_with": [BOB, "*"]},
         "list_order": "manual",
         "manual_order": ["c2", "c1"],
@@ -206,14 +206,15 @@ def test_other_prefs_validation():
         "cashier_high_contrast": True,
     })
     assert p.refuse_from_others and not p.inbox_notifications and p.cashier_high_contrast
-    assert p.features_off == ["nfc", "find_by_code"]
+    assert p.features_off == ["nfc", "points_history"]
     assert p.default_share == {"visibility": "shared", "shared_with": [BOB, "*"]}
     assert p.list_order == "manual" and p.manual_order == ["c2", "c1"]
     assert p.low_balance_threshold == 5.5
     update_prefs(p, {"default_share": None, "low_balance_threshold": None})
     assert p.default_share is None and p.low_balance_threshold is None
     for bad in (
-        {"features_off": ["low_balance"]},  # not a per-user feature
+        {"features_off": ["low_balance"]},  # no longer a feature (§17.1)
+        {"features_off": ["find_by_code"]},  # personal preference since §17.1
         {"features_off": ["nope"]},
         {"default_share": {"visibility": "public"}},
         {"default_share": {"visibility": "shared", "extra": 1}},
@@ -404,27 +405,29 @@ def test_inbox_notification():
 
 
 def test_features_default_off_and_set():
-    state = F.load_features({"nfc": True, "bogus": True, "low_balance": "yes"})
+    state = F.load_features({"nfc": True, "bogus": True, "points_history": "yes", "low_balance": True})
     assert state == {"nfc": True}
     full = F.all_features({})
     assert set(full) == set(F.FEATURE_IDS) and not any(full.values())
-    state = F.apply_changes(state, {"low_balance": True, "nfc": False})
-    assert state == {"nfc": False, "low_balance": True}
+    state = F.apply_changes(state, {"points_history": True, "nfc": False})
+    assert state == {"nfc": False, "points_history": True}
     assert _err_code(F.apply_changes, state, {"bogus": True}) == ERR_INVALID_FORMAT
+    assert _err_code(F.apply_changes, state, {"low_balance": True}) == ERR_INVALID_FORMAT
     assert _err_code(F.apply_changes, state, {"nfc": 1}) == ERR_INVALID_FORMAT
     assert _err_code(F.require, state, "nfc") == ERR_FEATURE_DISABLED
-    F.require(state, "low_balance")
+    F.require(state, "points_history")
 
 
 def test_features_per_user():
-    state = {"nfc": True, "low_balance": True}
+    state = {"nfc": True}
     assert F.enabled_for(state, [], "nfc")
     assert not F.enabled_for(state, ["nfc"], "nfc")
-    assert F.enabled_for(state, ["low_balance"], "low_balance")  # not per-user
     assert not F.enabled_for(state, [], "shopping_list")
-    assert "high_contrast_cashier" in F.FEATURE_IDS
+    # §17.1: five features became personal preferences.
+    assert F.FEATURE_IDS == ("nfc", "shopping_list", "unused_reminder", "points_history",
+                             "points_expiry")
     assert F.PER_USER_FEATURES == {"nfc", "shopping_list", "unused_reminder",
-                                   "points_history", "points_expiry", "find_by_code"}
+                                   "points_history", "points_expiry"}
 
 
 def test_nfc_tags():

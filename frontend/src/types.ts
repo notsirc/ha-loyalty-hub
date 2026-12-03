@@ -147,22 +147,38 @@ export interface UserPrefs {
   manual_order?: string[];
   low_balance_threshold?: number | null;
   cashier_high_contrast?: boolean;
+  // ---- §17.2 personal preferences ----
+  find_by_code?: boolean;
+  expiry_warning_days?: number;
+  auto_used?: boolean;
+  auto_used_seconds?: number;
+  logo_search_unified?: boolean;
+  /** Server-only: true once notify_service was set (by hand or automatically, §17.6). */
+  notify_chosen?: boolean;
 }
+
+/** §17.2: allowed "auto used" delays (seconds). */
+export const AUTO_USED_SECONDS = [2, 4, 8, 15, 30] as const;
+export const MAX_EXPIRY_DAYS = 60;
+/** §17.2: personal expiry window (default 7). */
+export const expiryDays = (prefs: UserPrefs | null | undefined) => prefs?.expiry_warning_days ?? 7;
+/** §17.2: "auto used" delay in ms, or null when switched off. */
+export const autoUsedMs = (prefs: UserPrefs | null | undefined): number | null =>
+  prefs?.auto_used === false ? null : (prefs?.auto_used_seconds ?? 4) * 1000;
 
 export type TabMode = "auto" | "manual";
 export interface GroupTabs { mode: TabMode; order: string[] }
 export type ListOrder = "habits" | "manual";
 export interface DefaultShare { visibility: Visibility; shared_with: string[] }
 
-/** §15.5: admin features (all off on a new installation). */
+/** §15.5/§17.1: admin features (all off on a new installation). */
 export const FEATURE_IDS = [
   "nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry",
-  "default_sharing", "manual_order", "low_balance", "find_by_code", "high_contrast_cashier",
 ] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];
 /** Features each user can turn off for themselves (UserPrefs.features_off). */
 export const USER_FEATURE_IDS: readonly FeatureId[] = [
-  "nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry", "find_by_code",
+  "nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry",
 ];
 export type Features = Record<FeatureId, boolean>;
 
@@ -185,7 +201,6 @@ export interface PriceCompareSite { name: string; url: string }
 export interface LogoUsage { files: number; bytes: number; max_files: number; max_bytes: number }
 export interface LoyaltySettings {
   price_compare: PriceCompareSite[];
-  expiry_warning_days: number;
   /** §11.1 */
   admin_full_access?: boolean;
   admin_notice_epoch?: number;

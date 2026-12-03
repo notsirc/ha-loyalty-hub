@@ -15,10 +15,11 @@ export const listCards = async (hass: HomeAssistant) =>
   (await send<{ cards: Card[] }>(hass, "cards/list")).cards ?? [];
 
 /** Own card. §15.4: `logoUpload` (base64) or `logoLookup` save a logo in the same call. */
-export interface LogoOnCreate { logoUpload?: string; logoLookup?: boolean }
+export interface LogoOnCreate { logoUpload?: string; logoLookup?: boolean; logoPreviewId?: string }
 function logoPayload(payload: Record<string, unknown>, opts: LogoOnCreate) {
   if (opts.logoUpload) payload.logo_upload = opts.logoUpload;
-  if (opts.logoLookup) payload.logo_lookup = true;
+  else if (opts.logoPreviewId) payload.logo_preview_id = opts.logoPreviewId;
+  else if (opts.logoLookup) payload.logo_lookup = true;
   return payload;
 }
 export const createCard = async (hass: HomeAssistant, card: EditableCard, opts: LogoOnCreate = {}) =>
@@ -204,8 +205,11 @@ export const listUsers = async (hass: HomeAssistant) =>
 export const listZones = async (hass: HomeAssistant) =>
   (await send<{ zones: HaZone[] }>(hass, "zones")).zones ?? [];
 
-export const listNotifyServices = async (hass: HomeAssistant) =>
-  (await send<{ services: string[] }>(hass, "notify_services")).services ?? [];
+/** §17.6: every mobile_app notify service, and the user's own phones first-class (`own`). */
+export const listNotifyServices = async (hass: HomeAssistant) => {
+  const res = await send<{ services: string[]; own?: string[] }>(hass, "notify_services");
+  return { services: res.services ?? [], own: res.own ?? [] };
+};
 
 export const getPrefs = async (hass: HomeAssistant) =>
   (await send<{ prefs: UserPrefs }>(hass, "prefs/get")).prefs;
@@ -216,7 +220,9 @@ export type PrefsChanges = Partial<Pick<UserPrefs,
   // §15.3–15.5
   | "grouping" | "group_split" | "group_links" | "group_tabs" | "group_names" | "refuse_from_others" | "inbox_notifications"
   | "features_off" | "default_share" | "list_order" | "manual_order" | "low_balance_threshold"
-  | "cashier_high_contrast">>;
+  | "cashier_high_contrast"
+  // §17.2
+  | "find_by_code" | "expiry_warning_days" | "auto_used" | "auto_used_seconds" | "logo_search_unified">>;
 
 export const setPrefs = async (hass: HomeAssistant, prefs: PrefsChanges) =>
   (await send<{ prefs: UserPrefs }>(hass, "prefs/set", { prefs })).prefs;
@@ -274,9 +280,12 @@ export const getLogoProviders = async (hass: HomeAssistant) => {
 };
 export const listLogoProviders = async (hass: HomeAssistant) => (await getLogoProviders(hass)).providers;
 
-/** §14.2: download without saving; keep `preview_id` for applyLogoPreview (valid 10 min). */
-export const previewLogo = (hass: HomeAssistant, cardId: string, provider: LogoLookupProvider, domain: string) =>
-  send<LogoPreview>(hass, "logo/preview", { card_id: cardId, provider, domain });
+/**
+ * §14.2: download without saving; keep `preview_id` for applyLogoPreview (valid 10 min).
+ * §17.3: `cardId` null = search before the card exists (applies to any card of the user).
+ */
+export const previewLogo = (hass: HomeAssistant, cardId: string | null, provider: LogoLookupProvider, domain: string) =>
+  send<LogoPreview>(hass, "logo/preview", cardId ? { card_id: cardId, provider, domain } : { provider, domain });
 
 export const applyLogoPreview = async (hass: HomeAssistant, cardId: string, previewId: string) =>
   (await send<{ card: Card }>(hass, "logo/apply_preview", { card_id: cardId, preview_id: previewId })).card;

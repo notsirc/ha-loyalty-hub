@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Land",
           "price_compare": "Preisvergleichsseiten",
-          "expiry_warning_days": "Ablaufwarnung (Tage)",
           "logo_providers": "Anbieter für die Online-Logosuche",
           "logo_dev_token": "Logo.dev Publishable key",
           "test_logo_dev_key": "Schlüssel vor dem Speichern testen",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Benutzer können in den Einstellungen des Panels bis zu zwei eigene Länder wählen.",
           "price_compare": "`{query}` wird durch den gesuchten Text ersetzt.",
-          "expiry_warning_days": "Über Karten und Gutscheine benachrichtigen, die innerhalb so vieler Tage ablaufen.",
           "logo_providers": "Leer lassen, um nur hochgeladene Logos zu erlauben.",
           "logo_dev_token": "Leer lassen, um den gespeicherten Schlüssel zu behalten. Beginnt mit pk_.",
           "test_logo_dev_key": "Sendet eine Anfrage mit dem neuen Schlüssel an Logo.dev; funktioniert er nicht, bleibt das Formular offen.",

@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Land",
           "price_compare": "Prissammenligningssider",
-          "expiry_warning_days": "Advarsel før udløb (dage)",
           "logo_providers": "Udbydere til onlinesøgning efter logoer",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "Test nøglen før du gemmer",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Brugere kan vælge op til to egne lande i panelets indstillinger.",
           "price_compare": "`{query}` erstattes med den søgte tekst.",
-          "expiry_warning_days": "Giv besked om kort og gavekort, der udløber inden for så mange dage.",
           "logo_providers": "Lad feltet være tomt for kun at tillade uploadede logoer.",
           "logo_dev_token": "Lad feltet være tomt for at beholde den gemte nøgle. Starter med pk_.",
           "test_logo_dev_key": "Sender én anmodning til Logo.dev med den nye nøgle; hvis den ikke virker, forbliver formularen åben.",

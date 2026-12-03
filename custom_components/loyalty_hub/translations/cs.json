@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Země",
           "price_compare": "Weby pro porovnání cen",
-          "expiry_warning_days": "Upozornění na konec platnosti (dny)",
           "logo_providers": "Poskytovatelé online vyhledávání log",
           "logo_dev_token": "Publishable key Logo.dev",
           "test_logo_dev_key": "Otestovat klíč před uložením",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Uživatelé si v nastavení panelu mohou zvolit až dvě vlastní země.",
           "price_compare": "`{query}` se nahradí hledaným textem.",
-          "expiry_warning_days": "Upozornit na karty a poukazy, kterým do tolika dní končí platnost.",
           "logo_providers": "Nech prázdné, pokud chceš povolit jen nahraná loga.",
           "logo_dev_token": "Nech prázdné, pokud chceš ponechat uložený klíč. Začíná na pk_.",
           "test_logo_dev_key": "Odešle s novým klíčem jeden požadavek na Logo.dev; pokud nefunguje, formulář zůstane otevřený.",

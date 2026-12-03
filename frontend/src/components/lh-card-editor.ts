@@ -7,7 +7,7 @@ import { defineElement, fireEvent } from "../util";
 
 interface EditorConfig {
   type: string;
-  mode?: "auto" | "all" | "favorites" | "nearby";
+  mode?: "auto" | "all" | "favorites" | "nearby" | "manual";
   max_items?: number;
   /** §16.3: selector on the card (default true). */
   show_selector?: boolean;
@@ -22,6 +22,7 @@ export class LoyaltyHubCardEditor extends LitElement {
     :host { display: block; padding: 8px 0; }
     .check { display: flex; align-items: center; gap: 8px; min-height: 40px; }
     .hint { margin: 0 0 8px 30px; line-height: 1.4; }
+    .mode-hint { margin: 0; display: block; }
   `];
 
   setConfig(config: EditorConfig): void {
@@ -48,7 +49,9 @@ export class LoyaltyHubCardEditor extends LitElement {
           <option value="all" ?selected=${mode === "all"}>${t("mode_all")}</option>
           <option value="favorites" ?selected=${mode === "favorites"}>${t("mode_favorites")}</option>
           <option value="nearby" ?selected=${mode === "nearby"}>${t("mode_nearby")}</option>
+          <option value="manual" ?selected=${mode === "manual"}>${t("mode_manual")}</option>
         </select>
+        <span class="hint muted mode-hint">${t("editor_manual_help")}</span>
       </div>
       <div class="field">
         <label for="max">${t("max_items")}</label>

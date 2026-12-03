@@ -45,6 +45,7 @@ const clean = (s, domain) => {
 };
 
 let total = 0;
+const allDomains = new Set();
 for (const cc of countries) {
   const { SHOPS } = await load(`${cc}.ts`);
   const merged = [...SHOPS.map((s) => clean(s, s.domain))];
@@ -59,6 +60,7 @@ for (const cc of countries) {
   list.sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category)
     || a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   total += list.length;
+  for (const s of list) if (s.domain) allDomains.add(s.domain.toLowerCase().replace(/^www\./, ""));
   const body = list.map((s) => `  ${JSON.stringify(s)},`).join("\n");
   writeFileSync(path.join(outDir, `${cc}.ts`),
     `${HEADER}import type { Shop } from "../../types";\n\nexport const SHOPS: Shop[] = [\n${body}\n];\n`);
@@ -81,6 +83,12 @@ ${cases}
     default: return [];
   }
 }
+`);
+
+// §17.4: every shop domain of every country, for "Shop found in the list" (one small chunk).
+writeFileSync(path.join(outDir, "domains.ts"), `${HEADER}
+/** Lowercase shop domains (without www.) of every country's list. */
+export const SHOP_DOMAINS: readonly string[] = ${JSON.stringify([...allDomains].sort())};
 `);
 
 const py = path.resolve(here, "../../custom_components/loyalty_hub/core/shop_countries.py");

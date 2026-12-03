@@ -15,13 +15,11 @@ from homeassistant.helpers.storage import Store
 from .const import (
     CONF_ADMIN_FULL_ACCESS,
     CONF_DEFAULT_COUNTRY,
-    CONF_EXPIRY_WARNING_DAYS,
     CONF_LOGO_DEV_TOKEN,
     CONF_LOGO_MAX_FILES,
     CONF_LOGO_MAX_MB,
     CONF_LOGO_PROVIDERS,
     CONF_PRICE_COMPARE,
-    DEFAULT_EXPIRY_WARNING_DAYS,
     DEFAULT_PRICE_COMPARE,
     SAVE_DELAY,
     SIGNAL_CARDS_CHANGED,
@@ -46,7 +44,6 @@ from .core.permissions import Actor
 from .core.trash import TrashEntry
 from .core.settings import (
     sanitize_currency,
-    sanitize_expiry_days,
     sanitize_logo_max_files,
     sanitize_logo_max_mb,
     sanitize_price_sites,
@@ -270,8 +267,6 @@ class LoyaltyHubData:
     def logo_max_bytes(self) -> int:
         return sanitize_logo_max_mb(self.entry.options.get(CONF_LOGO_MAX_MB)) * 1024 * 1024
 
-    @property
-    def expiry_warning_days(self) -> int:
-        return sanitize_expiry_days(
-            self.entry.options.get(CONF_EXPIRY_WARNING_DAYS, DEFAULT_EXPIRY_WARNING_DAYS)
-        )
+    def expiry_days_for(self, user_id: str) -> int:
+        """§17.2: personal expiry warning days."""
+        return self.store.get_prefs(user_id).expiry_warning_days

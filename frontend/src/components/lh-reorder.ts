@@ -19,6 +19,9 @@ export class LhReorder extends LitElement {
   @property({ attribute: false }) t!: Translate;
   @property({ attribute: false }) items: ReorderItem[] = [];
   @property({ type: Boolean }) busy = false;
+  /** §17.7: dialog title and hint (defaults: the panel's "Reorder" texts). */
+  @property() heading = "";
+  @property() hint = "";
   @state() private _order: ReorderItem[] = [];
   @state() private _dragKey: string | null = null;
   private _pointerId: number | null = null;
@@ -116,9 +119,9 @@ export class LhReorder extends LitElement {
     const t = this.t;
     if (!t) return nothing;
     const n = this._order.length;
-    return html`<lh-dialog wide .open=${this.open} heading=${t("reorder_title")} close-label=${t("close")}
+    return html`<lh-dialog wide .open=${this.open} heading=${this.heading || t("reorder_title")} close-label=${t("close")}
       @closed=${() => this._close()}>
-      <p class="hint">${t("reorder_hint")}</p>
+      <p class="hint">${this.hint || t("reorder_hint")}</p>
       <ul class="list" @pointermove=${this._onMove} @pointerup=${this._onUp} @pointercancel=${this._onUp}>
         ${repeat(this._order, (i) => i.key, (it, idx) => {
           const bg = safeColor(it.color);

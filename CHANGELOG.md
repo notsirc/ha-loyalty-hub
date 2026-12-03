@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 (beta)
+
+- **Logo search**: one "Search for the logo" button looks on every source at once (Logo.dev, the shop website, logoapi.sh, also on the `.com` version of the website) and shows all the logos found, duplicates hidden. It now works on a new card too, before saving (it did nothing before). A personal setting brings back the three separate buttons.
+- **Shop website**: follows the card name while it is the automatic suggestion (also when editing); under it, "✓ Shop found in the list" or "Website suggested from the name: check that it is right".
+- **Card form**: preview of the tile at the top, updated while typing; tap it to change logo and color. Smaller barcode preview.
+- **Personal settings instead of admin features**: default sharing, manual list order, low voucher balance, find by code and high-contrast cashier are always available and everyone chooses for themselves. New personal settings: days of notice before an expiry (default 7, it replaces the integration option), automatic "used" on/off and after how many seconds (2–30, default 4), unified logo search.
+- **Lovelace card**: "Manual order" switch next to the title (with the selector shown) and a "Reorder cards" button; new initial mode **Manual** for cards without the selector. Same order as the panel, per user.
+- **Notifications**: with one phone of your own it is chosen automatically (once); with no phone chosen the switches are greyed out and a line tells you to pick one.
+- **Settings** grouped in collapsible sections (Notifications, List and order, Sharing, Logos and shops, Backup, Advanced, Administration), shorter texts; color names for screen readers instead of hex codes.
+- Upgrading from 0.7.0: cards and settings are kept. The admin switches of the five features above are no longer used; the integration option "expiry warning days" is replaced by the personal setting.
+- Translations of the new texts in 17 languages.
+
 ## 0.7.0 (beta) — first public release
 
 - Card detail: a single ⋮ menu; the group actions (merge, split, tab order, rename) are at the end of it.

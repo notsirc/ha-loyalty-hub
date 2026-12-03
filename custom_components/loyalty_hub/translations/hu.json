@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Ország",
           "price_compare": "Árösszehasonlító oldalak",
-          "expiry_warning_days": "Lejárati figyelmeztetés (nap)",
           "logo_providers": "Online logókereső szolgáltatások",
           "logo_dev_token": "Logo.dev publishable key",
           "test_logo_dev_key": "A kulcs tesztelése mentés előtt",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "A felhasználók a panel beállításaiban legfeljebb két saját országot választhatnak.",
           "price_compare": "A `{query}` helyére a keresett szöveg kerül.",
-          "expiry_warning_days": "Értesítés az ennyi napon belül lejáró kártyákról és utalványokról.",
           "logo_providers": "Hagyd üresen, ha csak a feltöltött logókat engedélyezed.",
           "logo_dev_token": "Hagyd üresen a mentett kulcs megtartásához. pk_ kezdetű.",
           "test_logo_dev_key": "Egy kérést küld a Logo.dev-nek az új kulccsal; ha nem működik, az űrlap nyitva marad.",

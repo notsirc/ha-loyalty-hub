@@ -5,7 +5,7 @@ import { composeImage, FORMAT_LABELS } from "../barcode";
 import type { I18nKey, Translate } from "../i18n";
 import { isValidDomain } from "../logo";
 import { sharedStyles } from "../styles";
-import { featureOn, type Card, type CardLocation, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "../types";
+import { autoUsedMs, featureOn, type Card, type CardLocation, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "../types";
 import {
   defineElement, downloadBlob, fireEvent, formatDate, isExpired, priceCompareLinks,
   sanitizeFilename,
@@ -199,6 +199,8 @@ export class LhDetailView extends LitElement {
   }
 
   protected override willUpdate(changed: Map<string, unknown>): void {
+    // §17.2: personal "auto used" delay (or off).
+    if (changed.has("prefs")) this._auto.setDelay(autoUsedMs(this.prefs));
     if (changed.has("card") && this.card && this.card.id !== this._cardId) {
       // A new "opening": the automatic mark is allowed once again.
       this._cardId = this.card.id;
@@ -679,7 +681,7 @@ export class LhDetailView extends LitElement {
       <lh-logo-preview-dialog .hass=${this.hass} .t=${t} language=${this.language}></lh-logo-preview-dialog>
 
       <lh-cashier-view .open=${this._cashierOpen} .card=${c} .t=${t} .format=${format} .tabs=${this.tabs}
-        ?high-contrast=${this._feature("high_contrast_cashier") && !!this.prefs?.cashier_high_contrast}
+        ?high-contrast=${!!this.prefs?.cashier_high_contrast}
         @tab-change=${this._onCashierTab} @closed=${this._closeCashier}></lh-cashier-view>
 
       ${this._canTransfer ? html`<lh-transfer-dialog .hass=${this.hass} .t=${t} .card=${c} .open=${this._transferOpen}

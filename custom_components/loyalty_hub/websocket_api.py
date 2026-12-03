@@ -16,6 +16,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 
 from .const import (
     DOMAIN,
@@ -224,8 +225,6 @@ def _check_todo_entity(hass: HomeAssistant, changes: dict[str, Any]) -> None:
 @callback
 def _async_low_balance_later(hass: HomeAssistant, data: LoyaltyHubData, card: Card) -> None:
     """§15.5: low balance check after a voucher change (in background)."""
-    if not data.feature_enabled(feature_rules.F_LOW_BALANCE):
-        return
     data.entry.async_create_background_task(
         hass, async_check_low_balance(hass, data, [card]), "loyalty_hub low balance"
     )
@@ -320,6 +319,8 @@ async def ws_cards_get(hass, connection, msg) -> None:
         vol.Optional("share_with_me", default=True): bool,
         vol.Optional("logo_upload"): vol.Any(str, None),
         vol.Optional("logo_lookup", default=False): bool,
+        # §17.3: a logo chosen from a search made before the card existed.
+        vol.Optional("logo_preview_id"): vol.Any(str, None),
     }
 )
 @websocket_api.async_response
@@ -330,6 +331,10 @@ async def ws_cards_create(hass, connection, msg) -> None:
     now = dt_util.utcnow()
     target = msg.get("for_user_id") or me
     _check_todo_entity(hass, msg["card"])
+    if sum(bool(msg.get(k)) for k in ("logo_upload", "logo_lookup", "logo_preview_id")) > 1:
+        raise ValidationError(
+            "use only one of logo_upload, logo_lookup, logo_preview_id", ERR_INVALID_FORMAT
+        )
     upload: tuple[str, bytes] | None = None
     if msg.get("logo_upload"):
         # Same rules as logo/upload, checked before anything is created.
@@ -353,10 +358,25 @@ async def ws_cards_create(hass, connection, msg) -> None:
     data.store.async_cards_changed(card)
     if target != me and data.inbox_notifier is not None:
         data.inbox_notifier.async_add(target, [card.id], me, inbox_rules.KIND_CREATED)
-    if upload is not None:
+    preview = (
+        data.previews.get(msg["logo_preview_id"], me, card.id, now)
+        if msg.get("logo_preview_id")
+        else None
+    )
+    if upload is not None or preview is not None:
         try:
             # The creator may lack can_edit on a card made for someone else: no actor check.
-            stored = await async_store_logo(hass, data, card.id, "upload", upload[0], upload[1])
+            if preview is not None:
+                stored = await async_store_logo(
+                    hass, data, card.id, preview.provider, preview.mime, preview.blob,
+                    domain=preview.domain,
+                )
+                data.previews.discard(preview.preview_id)
+            else:
+                assert upload is not None
+                stored = await async_store_logo(
+                    hass, data, card.id, "upload", upload[0], upload[1]
+                )
         except LoyaltyError as exc:
             # The card exists already: keep it without a logo (best effort).
             _LOGGER.info("Logo of a new card not saved: %s", exc.code)
@@ -740,7 +760,17 @@ async def ws_notify_services(hass, connection, msg) -> None:
     services = sorted(
         s for s in hass.services.async_services_for_domain("notify") if s.startswith("mobile_app_")
     )
-    connection.send_result(msg["id"], {"services": services})
+    # §17.6: the user's own phones (Companion app entries of this user).
+    user_id = connection.user.id
+    own = sorted(
+        {
+            f"mobile_app_{slugify(e.data['device_name'])}"
+            for e in hass.config_entries.async_entries("mobile_app")
+            if e.data.get("user_id") == user_id and e.data.get("device_name")
+        }
+        & set(services)
+    )
+    connection.send_result(msg["id"], {"services": services, "own": own})
 
 
 # ---------------------------------------------------------------- prefs/settings
@@ -800,7 +830,6 @@ async def ws_settings(hass, connection, msg) -> None:
         msg["id"],
         {
             "price_compare": data.price_compare,
-            "expiry_warning_days": data.expiry_warning_days,
             "admin_full_access": data.admin_full_access,
             "admin_notice_epoch": int(data.store.admin_access.get("epoch") or 0),
             "logo_usage": logo_usage,
@@ -1143,7 +1172,8 @@ async def ws_logo_lookup(hass, connection, msg) -> None:
 @websocket_api.websocket_command(
     {
         vol.Required("type"): "loyalty_hub/logo/preview",
-        vol.Required("card_id"): str,
+        # §17.3: optional, a search may run before the card exists.
+        vol.Optional("card_id"): vol.Any(str, None),
         vol.Required("provider"): vol.In(LOOKUP_PROVIDERS),
         vol.Required("domain"): str,
     }
@@ -1151,21 +1181,25 @@ async def ws_logo_lookup(hass, connection, msg) -> None:
 @websocket_api.async_response
 @_handle_errors
 async def ws_logo_preview(hass, connection, msg) -> None:
-    """Download and validate, never save: the candidate stays in memory for 10 min."""
+    """Download and validate, never save: the candidate stays in memory for 10 min.
+    Without card_id (§17.3) the preview is bound to the user only (card_id "")."""
     data = _data(hass)
     actor = _actor(data, connection)
-    card = _get_editable(data, msg["card_id"], actor)
+    card_id = msg.get("card_id") or ""
+    if card_id:
+        _get_editable(data, card_id, actor)
     domain = _require_domain(msg["domain"])
     blob, mime, provider = await async_lookup_requested(hass, data, msg["provider"], domain)
-    current = data.store.cards.get(card.id)
-    if current is None or not can_edit(current, actor):
-        raise NotFoundError("Card was deleted")
     same = False
-    if current.logo and current.logo.get("mime") == mime:
-        existing = await hass.async_add_executor_job(data.logos.read, card.id, mime)
-        same = existing == blob
+    if card_id:
+        current = data.store.cards.get(card_id)
+        if current is None or not can_edit(current, actor):
+            raise NotFoundError("Card was deleted")
+        if current.logo and current.logo.get("mime") == mime:
+            existing = await hass.async_add_executor_job(data.logos.read, card_id, mime)
+            same = existing == blob
     preview = data.previews.add(
-        connection.user.id, card.id, provider, domain, mime, blob, dt_util.utcnow()
+        connection.user.id, card_id, provider, domain, mime, blob, dt_util.utcnow()
     )
     connection.send_result(
         msg["id"],

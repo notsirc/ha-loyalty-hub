@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import EVENT_ZONE_ENTERED, EXPIRY_CHECK_HOUR
 from .core import notify_logic
-from .core.features import F_LOW_BALANCE, F_POINTS_EXPIRY, F_SHOPPING_LIST
+from .core.features import F_POINTS_EXPIRY, F_SHOPPING_LIST
 from .core.models import Card
 from .core.notify_logic import Notification
 from .storage import LoyaltyHubData
@@ -178,7 +178,7 @@ class ExpiryChecker:
         today = dt_util.now().date()
         changed = notify_logic.prune_notify_log(store.notify_log, now, today) > 0
         due = notify_logic.expiry_due(
-            store.cards.values(), today, self.data.expiry_warning_days, store.notify_log
+            store.cards.values(), today, self.data.expiry_days_for, store.notify_log
         )
         for card in due:
             prefs = store.get_prefs(card.owner_id)
@@ -193,7 +193,7 @@ class ExpiryChecker:
         # §15.5 points_expiry: same window and switch, owner only.
         if self.data.feature_enabled(F_POINTS_EXPIRY):
             for card in notify_logic.points_expiry_due(
-                store.cards.values(), today, self.data.expiry_warning_days, store.notify_log
+                store.cards.values(), today, self.data.expiry_days_for, store.notify_log
             ):
                 prefs = store.get_prefs(card.owner_id)
                 if not (
@@ -219,8 +219,6 @@ async def async_check_low_balance(
 ) -> None:
     """§15.5: "Low balance" once per low period to every user who sees the voucher
     (normal visibility) with a threshold set."""
-    if not data.feature_enabled(F_LOW_BALANCE):
-        return
     store = data.store
     vouchers = [c for c in cards if c.kind == notify_logic.KIND_VOUCHER]
     if not vouchers:

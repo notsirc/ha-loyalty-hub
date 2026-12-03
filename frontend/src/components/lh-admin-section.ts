@@ -43,7 +43,7 @@ export class LhAdminSection extends LitElement {
   static override styles = [sharedStyles, css`
     :host { display: block; }
     .days { max-width: 220px; margin: 4px 0 0 30px; }
-    .section > .hint { display: block; margin: 4px 0 8px; line-height: 1.4; }
+    .bare > .hint { display: block; margin: 4px 0 8px; line-height: 1.4; }
     h3 { font-size: 1em; font-weight: 500; margin: 16px 0 6px; }
     ol { margin: 6px 0; padding-left: 22px; line-height: 1.45; }
     ol li { margin-bottom: 4px; }
@@ -150,8 +150,8 @@ export class LhAdminSection extends LitElement {
   protected override render() {
     const t = this.t;
     if (!t || !this.hass?.user?.is_admin) return nothing;
-    return html`<div class="section">
-      <h2>${t("admin_section_title")}</h2>
+    // §17.8: the title is the summary of the settings group "Administration".
+    return html`<div class="bare">
       ${this._renderCache()}
       ${this._renderLogoDev()}
       <lh-features-section .hass=${this.hass} .t=${t} .settings=${this.settings}></lh-features-section>

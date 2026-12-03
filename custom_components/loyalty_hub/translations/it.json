@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Paese",
           "price_compare": "Siti di confronto prezzi",
-          "expiry_warning_days": "Avviso di scadenza (giorni)",
           "logo_providers": "Servizi per la ricerca online dei loghi",
           "logo_dev_token": "Chiave pubblicabile Logo.dev",
           "test_logo_dev_key": "Prova la chiave prima di salvare",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Ogni utente può scegliere fino a due paesi suoi nelle impostazioni del pannello.",
           "price_compare": "`{query}` viene sostituito con il testo cercato.",
-          "expiry_warning_days": "Notifica tessere e buoni che scadono entro questo numero di giorni.",
           "logo_providers": "Lascia vuoto per permettere solo i loghi caricati.",
           "logo_dev_token": "Lascia vuoto per tenere la chiave salvata. Inizia con pk_.",
           "test_logo_dev_key": "Invia una richiesta a Logo.dev con la chiave nuova; se non funziona il modulo resta aperto.",

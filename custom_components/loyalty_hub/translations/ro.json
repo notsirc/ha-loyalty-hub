@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Țară",
           "price_compare": "Site-uri de comparare a prețurilor",
-          "expiry_warning_days": "Avertizare de expirare (zile)",
           "logo_providers": "Servicii de căutare a logourilor online",
           "logo_dev_token": "Publishable key Logo.dev",
           "test_logo_dev_key": "Testează cheia înainte de salvare",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Utilizatorii își pot alege până la două țări proprii în setările panoului.",
           "price_compare": "`{query}` este înlocuit cu textul căutat.",
-          "expiry_warning_days": "Notifică despre cardurile și voucherele care expiră în acest număr de zile.",
           "logo_providers": "Lasă gol pentru a permite doar logouri încărcate.",
           "logo_dev_token": "Lasă gol pentru a păstra cheia salvată. Începe cu pk_.",
           "test_logo_dev_key": "Trimite o cerere către Logo.dev cu noua cheie; dacă nu funcționează, formularul rămâne deschis.",

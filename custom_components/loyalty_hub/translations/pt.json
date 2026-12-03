@@ -38,7 +38,6 @@
         "data": {
           "default_country": "País",
           "price_compare": "Sites de comparação de preços",
-          "expiry_warning_days": "Aviso de validade (dias)",
           "logo_providers": "Serviços de pesquisa de logótipos online",
           "logo_dev_token": "Publishable key do Logo.dev",
           "test_logo_dev_key": "Testar a chave antes de guardar",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Os utilizadores podem escolher até dois países próprios nas definições do painel.",
           "price_compare": "`{query}` é substituído pelo texto pesquisado.",
-          "expiry_warning_days": "Notificar os cartões e vales que expiram dentro deste número de dias.",
           "logo_providers": "Deixe vazio para permitir só logótipos carregados.",
           "logo_dev_token": "Deixe vazio para manter a chave guardada. Começa por pk_.",
           "test_logo_dev_key": "Envia um pedido ao Logo.dev com a nova chave; se não funcionar, o formulário continua aberto.",

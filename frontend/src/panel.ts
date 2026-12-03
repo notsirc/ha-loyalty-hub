@@ -2,7 +2,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import {
-  ChangeBatcher, deleteCard, dismissInbox, getPrefs, getSettings, listCards, listInbox, listTrash, setPrefs,
+  ChangeBatcher, deleteCard, dismissInbox, getPrefs, getSettings, listCards, listInbox, listNotifyServices, listTrash, setPrefs,
   subscribeChanges,
 } from "./api";
 import { computeGroups, groupOf, type CardGroup } from "./groups";
@@ -230,9 +230,22 @@ export class LoyaltyHubPanel extends LitElement {
       this._prefsLoaded = true;
       this._maybeLocate();
       if (prefs && prefs.language !== language) this._prefs = await setPrefs(this.hass, { language });
+      await this._maybePickPhone();
     } catch {
       /* older backend or offline: ignore */
     }
+  }
+
+  /**
+   * §17.6: with no phone chosen yet (never, not even "None" by hand) and exactly one phone of this
+   * user, choose it once; afterwards `notify_chosen` is true and the user's choice stays.
+   */
+  private async _maybePickPhone() {
+    const p = this._prefs;
+    if (!p || p.notify_service || p.notify_chosen) return;
+    const { own } = await listNotifyServices(this.hass);
+    if (own.length !== 1) return;
+    this._prefs = await setPrefs(this.hass, { notify_service: own[0] });
   }
 
   /**

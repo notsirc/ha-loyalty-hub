@@ -2,7 +2,7 @@
 
 A Home Assistant integration for the **loyalty cards and vouchers** of the whole household: a sidebar panel, a Lovelace card, a notification when you walk into a shop and expiry reminders. Everything stays in your Home Assistant.
 
-> **Status: beta (0.7.0).** It has been tested on a single installation so far, and some parts not yet (see below). Bug reports and feedback are very welcome. *Versione italiana più sotto.*
+> **Status: beta (0.8.0).** It has been tested on a single installation so far, and some parts not yet (see below). Bug reports and feedback are very welcome. *Versione italiana più sotto.*
 
 [![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=notsirc&repository=ha-loyalty-hub&category=integration)
 
@@ -16,12 +16,13 @@ A Home Assistant integration for the **loyalty cards and vouchers** of the whole
 - **Add a card fast**: scan the barcode with the camera (HTTPS needed) or from a photo, with a guided flow and a shop list.
 - **Cashier mode**: full-screen barcode to show at the till; the card is marked as used automatically.
 - **Sharing and privacy**: every card is private, shared with chosen users or with everyone. Private cards are invisible to the other users, **administrators included** (an admin-only "see everything" option exists and warns the users).
-- **Logos**: from [Logo.dev](https://www.logo.dev/) (free key recommended), the shop's website or logoapi.sh; or your own photo, cropped in the browser. "Color from logos" sets the card colors.
+- **Logos**: one button searches [Logo.dev](https://www.logo.dev/) (free key recommended), the shop's website and logoapi.sh at once and lets you pick; or your own photo, cropped in the browser. "Color from logos" sets the card colors.
 - **Merged cards**: cards of the same shop (for example yours and your partner's) become one tile with tabs; merge, split, order and name the groups as you like.
 - **Near you**: cards linked to HA zones or saved places come first when you are there; optional notification when you enter the zone (at most once every 4 hours per card).
-- **Expiry reminders** at 9:00 and the sensor `sensor.loyalty_hub_expiring_vouchers` (count only).
+- **Expiry reminders** at 9:00 (each user chooses the days of notice) and the sensor `sensor.loyalty_hub_expiring_vouchers` (count only).
 - **Cards for other people**: create a card for another user or transfer it; they get one grouped notification.
-- **Optional features** the admin turns on (all off by default), each user can turn them off for themselves: open a card with an NFC tag, shopping list (`todo` entity) for a shop, "did you use your card?" reminder, points history chart, points expiry, default sharing, manual list order, low voucher balance, find a card from its barcode, high-contrast cashier mode.
+- **Personal settings** for everyone: default sharing, manual list order (also on the Lovelace card), low voucher balance, find a card from its barcode, high-contrast cashier mode, automatic "used" and its delay.
+- **Optional features** the admin turns on (all off by default), each user can turn them off for themselves: open a card with an NFC tag, shopping list (`todo` entity) for a shop, "did you use your card?" reminder, points history chart, points expiry.
 - **Import / export**: Catima (zip), CSV; import from Wallet-Assistant.
 - **17 languages** in the interface (some translations still need a native speaker's review: pl, cs, hu, el, ro, tr).
 
@@ -43,7 +44,7 @@ Click the button above (it opens HACS in your own Home Assistant), or add it by 
 
 [![Open your Home Assistant instance and start setting up Loyalty Hub.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=loyalty_hub)
 
-*Settings → Devices & services → Add integration → Loyalty Hub*. The setup suggests a free Logo.dev key (one per household) for better logos; you can skip it. In the **Options** you can change the logo services, the price comparison sites (`Name|https://site/search?q={query}`, one per line) and the days of notice before an expiry.
+*Settings → Devices & services → Add integration → Loyalty Hub*. The setup suggests a free Logo.dev key (one per household) for better logos; you can skip it. In the **Options** you can change the logo services, the price comparison sites (`Name|https://site/search?q={query}`, one per line). The days of notice before an expiry are a personal setting in the panel.
 
 After an update, if the panel or the card look old in the Companion app, clear the frontend cache (Companion app → Settings → Troubleshooting).
 
@@ -51,12 +52,12 @@ After an update, if the panel or the card look old in the Companion app, clear t
 
 ```yaml
 type: custom:loyalty-hub-card
-mode: auto          # auto (default) | all | favorites | nearby
+mode: auto          # auto (default) | all | favorites | nearby | manual
 max_items: 6
 show_selector: true # buttons [Auto] [All] [⭐] [📍] under the title
 ```
 
-`auto` shows the cards near you first, then the favorites, then the most used ones (the same order as the panel). Turn `show_selector` off for fixed dashboards, such as a wall tablet.
+`auto` shows the cards near you first, then the favorites, then the most used ones (the same order as the panel). `manual` follows your own order ("Reorder" in the panel or on the card). With the selector shown, a "Manual order" switch sits next to the title. Turn `show_selector` off for fixed dashboards, such as a wall tablet.
 
 ## Privacy
 
@@ -66,7 +67,7 @@ show_selector: true # buttons [Auto] [All] [⭐] [📍] under the title
 
 ## Tested so far
 
-Android Companion app: panel, scanner, find by code, merged cards, NFC, shopping list, Lovelace card. **Not tested yet**: NFC on iOS, zone notifications (also the "N items on your list" line), the 0.7.0 changes on a real phone. Reports are welcome.
+Android Companion app: panel, scanner, find by code, merged cards, NFC, shopping list, Lovelace card. **Not tested yet**: NFC on iOS, zone notifications (also the "N items on your list" line). Reports are welcome.
 
 ## Development
 
@@ -98,12 +99,12 @@ Inspired by [Wallet-Assistant](https://github.com/myTselectionPublic/Wallet-Assi
 
 **Loyalty Hub** raccoglie le **tessere fedeltà e i buoni** di tutta la famiglia in Home Assistant: pannello nella barra laterale, card Lovelace, notifica quando entri in un negozio e avvisi di scadenza. I dati restano nel tuo Home Assistant.
 
-- **Stato:** beta (0.7.0). Progetto fatto apertamente in **vibe coding**: il codice l'ha scritto un assistente AI (Claude, con Claude Code) seguendo idee, scelte e prove dell'autore. Ci sono comunque test automatici e i controlli di Home Assistant e HACS.
+- **Stato:** beta (0.8.0). Progetto fatto apertamente in **vibe coding**: il codice l'ha scritto un assistente AI (Claude, con Claude Code) seguendo idee, scelte e prove dell'autore. Ci sono comunque test automatici e i controlli di Home Assistant e HACS.
 - **Installazione rapida:** pulsante "Open your Home Assistant instance" qui sopra (apre HACS nel tuo Home Assistant). Segnalazioni e suggerimenti sono benvenuti nelle *Issues*.
 - **Installazione:** HACS → ⋮ → *Repository personalizzati* → `https://github.com/notsirc/ha-loyalty-hub`, categoria *Integrazione*; poi riavvia HA e aggiungi l'integrazione da *Impostazioni → Dispositivi e servizi*. In alternativa copia `custom_components/loyalty_hub` a mano.
 - **Logo.dev:** la configurazione consiglia una chiave gratuita (una per casa) per avere loghi migliori; si può saltare.
 - **Privacy:** le tessere private non le vede nessun altro, nemmeno gli amministratori (salvo l'opzione "l'admin vede tutto", che avvisa gli utenti). Servizi esterni solo per cercare i loghi.
-- **Funzioni facoltative** (NFC, lista della spesa, storico punti, …): le accende l'amministratore nel pannello → Impostazioni → Amministrazione → Funzioni.
+- **Funzioni facoltative** (NFC, lista della spesa, storico punti, …): le accende l'amministratore nel pannello → Impostazioni → Amministrazione. Condivisione predefinita, ordine manuale (anche nella card), saldo basso, trova dal codice, cassa ad alto contrasto e preavviso scadenze sono invece impostazioni personali di ognuno.
 - Dopo un aggiornamento, se nell'app Companion vedi ancora la versione vecchia, svuota la cache del frontend.
 
 ---

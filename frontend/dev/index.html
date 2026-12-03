@@ -29,6 +29,9 @@
     const logos = {
       a1: makeLogo((x, w, h) => { x.fillStyle = "#fff"; x.font = "bold 64px sans-serif"; x.textAlign = "center";
         x.textBaseline = "middle"; x.fillText("ROSSI", w / 2, h / 2 - 8); x.fillRect(40, h - 34, w - 80, 8); }),
+      // §17.3: a second logo for the "shop website" source of the search.
+      site: makeLogo((x, w, h) => { x.fillStyle = "#E30613"; x.fillRect(30, 30, w - 60, h - 60); x.fillStyle = "#fff";
+        x.font = "bold 46px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("SHOP", w / 2, h / 2); }),
       d4: makeLogo((x, w, h) => { x.fillStyle = "#FFD200"; x.beginPath(); x.arc(70, h / 2, 46, 0, 7); x.fill();
         x.fillStyle = "#fff"; x.font = "bold 54px sans-serif"; x.textBaseline = "middle"; x.fillText("coop", 120, h / 2); }),
       e5: makeLogo((x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#6a1b9a");
@@ -104,10 +107,12 @@
       price_compare: true, price_compare_sites: null, nearby: true, admin_notice_accepted: null,
       grouping: true, group_split: [], group_links: [], group_tabs: {}, group_names: {}, refuse_from_others: false, inbox_notifications: true,
       features_off: [], default_share: null, list_order: "habits", manual_order: [], low_balance_threshold: null,
-      cashier_high_contrast: false };
+      cashier_high_contrast: false,
+      // §17.2
+      find_by_code: true, expiry_warning_days: 7, auto_used: true, auto_used_seconds: 4, logo_search_unified: true,
+      notify_chosen: false };
     // §15.5 mock options: ?features=all or ?features=nfc,low_balance,... (default: all off, as a new installation).
-    const FEATURE_IDS = ["nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry",
-      "default_sharing", "manual_order", "low_balance", "find_by_code", "high_contrast_cashier"];
+    const FEATURE_IDS = ["nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry"];
     const featArg = qs.get("features") ?? "";
     let features = Object.fromEntries(FEATURE_IDS.map((f) => [f, featArg === "all" || featArg.split(",").includes(f)]));
     const needFeature = (f) => { if (!features[f]) throw { code: "feature_disabled", message: "Feature disabled" }; };
@@ -176,6 +181,7 @@
           can_edit: !forOther || isAdmin, can_manage: !forOther, admin_view: false, owner_name: names[owner], locations: [], usage: new Array(42).fill(0), logo: null,
           created_by: forOther ? "u1" : null, created_by_name: forOther ? "Alice" : "" };
         if (m.logo_upload) { logos[c.id] = "data:image/webp;base64," + m.logo_upload; c.logo = logoMeta(); }
+        else if (m.logo_preview_id && previews[m.logo_preview_id]) { logos[c.id] = previews[m.logo_preview_id].src; c.logo = logoMeta(); }
         else if (m.logo_lookup && c.logo_domain) { logos[c.id] = logos.d4; c.logo = { ...logoMeta(), source: "logo_dev" }; }
         console.log("create", owner, JSON.stringify(share));
         if (forOther && m.share_with_me === false) return { card: null };
@@ -236,11 +242,21 @@
         return { card: c }; },
       "loyalty_hub/logo/lookup": (m) => { const c = find(m); saveLogo(c, logos.d4, m.provider === "auto" ? "logoapi" : m.provider);
         c.logo_domain = m.domain; return { card: c }; },
-      "loyalty_hub/logo/preview": (m) => { const c = find(m); const id = "pv" + Math.random().toString(16).slice(2);
-        const data = logos.d4.split(",")[1]; previews[id] = { card_id: c.id, src: logos.d4, provider: m.provider === "auto" ? "logoapi" : m.provider };
-        return { preview_id: id, provider: previews[id].provider, mime: "image/png", data_base64: data, same: logos[c.id] === logos.d4 }; },
+      // §17.3: card_id optional; per provider: logo_dev/logoapi → coop logo, website → SHOP logo; website on
+      // a .com domain fails, logoapi on .com gives the same bytes (hidden as duplicate). Delays show progress.
+      "loyalty_hub/logo/preview": (m) => new Promise((resolve, reject) => {
+        const c = m.card_id ? find(m) : null; const id = "pv" + Math.random().toString(16).slice(2);
+        const provider = m.provider === "auto" ? "logoapi" : m.provider;
+        const com = m.domain.endsWith(".com");
+        const delay = { logo_dev: 300, website: 1200, logoapi: 700 }[provider] + (com ? 900 : 0);
+        setTimeout(() => {
+          if (qs.has("nologo") || (provider === "website" && com)) { reject({ code: "not_found", message: "no logo" }); return; }
+          const src = provider === "website" ? logos.site : logos.d4;
+          previews[id] = { card_id: c?.id ?? "", src, provider };
+          resolve({ preview_id: id, provider, mime: "image/png", data_base64: src.split(",")[1], same: !!c && logos[c.id] === src });
+        }, delay); }),
       "loyalty_hub/logo/apply_preview": (m) => { const c = find(m); const pv = previews[m.preview_id];
-        if (!pv || pv.card_id !== c.id) throw { code: "not_found", message: "preview expired" };
+        if (!pv || (pv.card_id && pv.card_id !== c.id)) throw { code: "not_found", message: "preview expired" };
         delete previews[m.preview_id]; saveLogo(c, pv.src, pv.provider); return { card: c }; },
       "loyalty_hub/logo/revert": (m) => { const c = find(m); if (!c.logo_previous) throw { code: "not_found", message: "no previous logo" };
         const [cur, curMeta] = [logos[c.id], c.logo]; logos[c.id] = logosPrev[c.id]; c.logo = { ...c.logo_previous, version: Date.now() };
@@ -260,11 +276,15 @@
         { name: "Ferramenta Verdi", domain: "ferramentaverdi.example", color: "#2E7D32" }] }),
       "loyalty_hub/users": () => ({ users: [{ id: "u2", name: "Bob" }, { id: "u3", name: "Carol" }] }),
       "loyalty_hub/zones": () => ({ zones: [{ entity_id: "zone.super_rossi", name: "Super Rossi" }] }),
-      "loyalty_hub/notify_services": () => ({ services: ["mobile_app_phone"] }),
+      // §17.6: ?phones=0 (none), ?phones=2 (two own phones); default one own phone + one of Bob.
+      "loyalty_hub/notify_services": () => ({ services: ["mobile_app_phone", "mobile_app_phone_2", "mobile_app_bob"],
+        own: qs.get("phones") === "0" ? [] : qs.get("phones") === "2" ? ["mobile_app_phone", "mobile_app_phone_2"] : ["mobile_app_phone"] }),
       "loyalty_hub/prefs/get": () => ({ prefs }),
-      "loyalty_hub/prefs/set": (m) => (console.log("prefs/set", JSON.stringify(m.prefs)), prefs = { ...prefs, ...m.prefs }, { prefs }),
+      "loyalty_hub/prefs/set": (m) => { console.log("prefs/set", JSON.stringify(m.prefs));
+        if ("notify_chosen" in m.prefs) throw { code: "invalid_format", message: "notify_chosen is server-only" };
+        prefs = { ...prefs, ...m.prefs, ...("notify_service" in m.prefs ? { notify_chosen: true } : {}) }; return { prefs }; },
       "loyalty_hub/settings": () => ({ price_compare: [{ name: "Example", url: "https://example.com/search?q={query}" },
-        { name: "Comparatore", url: "https://example.org/cerca?q={query}" }], expiry_warning_days: 7,
+        { name: "Comparatore", url: "https://example.org/cerca?q={query}" }],
         admin_full_access: qs.has("adminall"), admin_notice_epoch: 1,
         logo_usage: isAdmin ? { files: 4, bytes: 180000, max_files: 1000, max_bytes: 200 * 1024 * 1024 } : null,
         logo_dev: { state: logoDevState }, logo_cache_days: cacheDays, default_country: qs.get("country") ?? "it", currency: "EUR", features }),
@@ -296,7 +316,7 @@
         async sendMessagePromise(msg) {
           const h = handlers[msg.type];
           if (!h) throw { code: "not_found", message: "mock: " + msg.type };
-          return JSON.parse(JSON.stringify(h(msg)));
+          return JSON.parse(JSON.stringify(await h(msg)));
         },
         async subscribeMessage(cb, msg) { console.log("subscribed", msg.type); subs.push(cb);
           return () => { subs.splice(subs.indexOf(cb), 1); console.log("unsubscribed"); }; },

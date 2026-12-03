@@ -38,7 +38,6 @@
         "data": {
           "default_country": "Pays",
           "price_compare": "Sites de comparaison de prix",
-          "expiry_warning_days": "Alerte d'expiration (jours)",
           "logo_providers": "Services de recherche de logos en ligne",
           "logo_dev_token": "Publishable key Logo.dev",
           "test_logo_dev_key": "Tester la clé avant d'enregistrer",
@@ -50,7 +49,6 @@
         "data_description": {
           "default_country": "Chaque utilisateur peut choisir jusqu'à deux pays dans les paramètres du panneau.",
           "price_compare": "`{query}` est remplacé par le texte recherché.",
-          "expiry_warning_days": "Notifier les cartes et les bons qui expirent dans ce nombre de jours.",
           "logo_providers": "Laissez vide pour n'autoriser que les logos importés.",
           "logo_dev_token": "Laissez vide pour garder la clé enregistrée. Commence par pk_.",
           "test_logo_dev_key": "Envoie une requête à Logo.dev avec la nouvelle clé ; si elle ne fonctionne pas, le formulaire reste ouvert.",

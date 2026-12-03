@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import LoyaltyHubConfigEntry
 from .const import DOMAIN, SIGNAL_CARDS_CHANGED
-from .core.notify_logic import count_expiring_vouchers
+from .core.notify_logic import DEFAULT_EXPIRY_WARNING_DAYS, count_expiring_vouchers
 from .storage import LoyaltyHubData
 
 
@@ -42,7 +42,7 @@ class ExpiringVouchersSensor(SensorEntity):
         return count_expiring_vouchers(
             self._data.store.cards.values(),
             dt_util.now().date(),
-            self._data.expiry_warning_days,
+            DEFAULT_EXPIRY_WARNING_DAYS,
         )
 
     async def async_added_to_hass(self) -> None:

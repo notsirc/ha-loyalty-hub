@@ -252,6 +252,31 @@ export function suggestDomain(name: string, lang: string): string {
   return `${slug}.${tld}`;
 }
 
+/**
+ * §17.3: ".com" variant of a domain for the unified search (null when it is already .com):
+ * last label → "com"; a second-level co/com/org/net/ac/gov goes too (shop.co.uk → shop.com).
+ */
+export function comVariant(domain: string): string | null {
+  const labels = domain.trim().toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+  if (labels.length < 2 || labels[labels.length - 1] === "com") return null;
+  labels.pop();
+  if (labels.length >= 2 && ["co", "com", "org", "net", "ac", "gov"].includes(labels[labels.length - 1])) labels.pop();
+  return labels.length ? `${labels.join(".")}.com` : null;
+}
+
+/** §17.4: domain as compared with the shop lists (lowercase, without www.). */
+export const normDomain = (d: string) => d.trim().toLowerCase().replace(/^www\./, "");
+
+let shopDomains: Promise<Set<string>> | null = null;
+/** §17.4: true when the domain is a shop of any country's list (index loaded once, lazily). */
+export async function isListedDomain(domain: string): Promise<boolean> {
+  shopDomains ??= import("./data/shops/domains").then((m) => new Set(m.SHOP_DOMAINS), (err) => {
+    shopDomains = null;
+    throw err;
+  });
+  return (await shopDomains).has(normDomain(domain));
+}
+
 /** Public hostname only: no scheme, IP, port or path (mirrors server validation, §8.1). */
 export function isValidDomain(d: string): boolean {
   const s = d.trim().toLowerCase();

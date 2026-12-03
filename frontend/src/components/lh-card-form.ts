@@ -11,15 +11,16 @@ import {
   type CountryShop, type EditableCard, type HaUser, type HaZone, type HomeAssistant, type LogoFit, type LoyaltySettings,
   type UserPrefs,
 } from "../types";
-import { defineElement, fireEvent, safeColor } from "../util";
+import { colorName, defineElement, fireEvent, safeColor } from "../util";
 import { parseNumber, validateCard, type FieldErrors } from "../validation";
 import "./lh-barcode";
 import "./lh-guided-add";
 import { findDuplicate, initialShare, type FullFormDetail } from "./lh-guided-add";
 import { errorCode, wsErrorText } from "./lh-helpers";
 import "./lh-scanner-dialog";
+import "./lh-card-tile";
 import "./lh-logo-editor";
-import type { LhLogoEditor } from "./lh-logo-editor";
+import type { LhLogoEditor, LogoState } from "./lh-logo-editor";
 
 const PRESET_COLORS = [
   "#185FA5", "#C62828", "#2E7D32", "#F9A825", "#6A1B9A", "#EF6C00", "#00838F", "#37474F",
@@ -63,6 +64,8 @@ export class LhCardForm extends LitElement {
   @state() private _colorTouched = false;
   @state() private _colorFromLogo = false;
   @query("lh-logo-editor") private _logoEditor?: LhLogoEditor;
+  /** §17.5: logo shown in the top preview (card with its current logo, or a chosen one not saved yet). */
+  @state() private _logo: LogoState = { card: null };
   @state() private _data: EditableCard = emptyCard();
   @state() private _auto = true;
   @state() private _detected: BarcodeFormat | null = null;
@@ -130,8 +133,21 @@ export class LhCardForm extends LitElement {
     }
     .seg button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, #fff); }
     .checks { display: flex; flex-direction: column; border: 1px solid var(--divider-color); border-radius: 8px; padding: 4px 12px; }
-    .preview { margin-bottom: 14px; }
-    .barcode-box { padding: 12px; }
+    .preview { margin: 4px 0 14px; }
+    .preview .barcode-box { padding: 8px 12px; max-width: 260px; margin: 0 auto; }
+    .preview lh-barcode { max-height: 80px; overflow: hidden; }
+    #logo-section { scroll-margin-top: 72px; }
+    .tile-btn {
+      display: block; width: 100%; max-width: 280px; margin: 0 auto 16px; padding: 0; border: none;
+      background: none; cursor: pointer; border-radius: 14px; position: relative;
+    }
+    .tile-btn:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 3px; }
+    .tile-btn .edit {
+      position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; --mdc-icon-size: 18px;
+      background: var(--card-background-color); color: var(--primary-text-color);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
     .footer { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
     .footer .spacer { flex: 1; }
     .warn { color: var(--warning-color, #f57c00); font-size: 0.85em; display: flex; gap: 6px; align-items: center; }
@@ -171,6 +187,7 @@ export class LhCardForm extends LitElement {
       this._submitError = "";
       this._colorTouched = false;
       this._colorFromLogo = false;
+      this._logo = { card: c ?? null };
       this._guided = !c;
       this._moreOpen = !!c;
       this._guidedTouched = false;
@@ -186,7 +203,7 @@ export class LhCardForm extends LitElement {
 
   /** Empty new card with the HA currency and, for my own cards, the default sharing (§15.5). */
   private _newData(): EditableCard {
-    return { ...emptyCard(this.settings?.currency), ...initialShare(this.settings, this.prefs) };
+    return { ...emptyCard(this.settings?.currency), ...initialShare(this.prefs) };
   }
 
   /** §15.4: the new card is for another user. */
@@ -500,6 +517,35 @@ export class LhCardForm extends LitElement {
       </div>` : nothing}`;
   }
 
+  /** §17.5: the tile as in the list, updated while typing; tap → "Logo and color". */
+  private _renderTilePreview() {
+    const t = this.t;
+    const d = this._data;
+    const base = this._logo.card ?? this.card;
+    const card = {
+      ...(base ?? { id: "preview", owner_id: "", transactions: [], balance: null, use_count: 0, last_used: null,
+        created_at: "", updated_at: "" }),
+      ...d,
+      name: d.name || "?",
+      logo: base?.logo ?? null,
+    } as Card;
+    return html`<button type="button" class="tile-btn" aria-label=${t("form_preview_change")}
+      title=${t("form_preview_change")} @click=${this._goToLogo}>
+      <lh-card-tile layout="large" .card=${card} .hass=${this.hass} .t=${t} language=${this.language}
+        .logoSrc=${this._logo.src}></lh-card-tile>
+      <span class="edit" aria-hidden="true"><ha-icon icon="mdi:palette-outline"></ha-icon></span>
+    </button>`;
+  }
+
+  private _goToLogo = async () => {
+    this._moreOpen = true;
+    await this.updateComplete;
+    const sec = this.renderRoot.querySelector("#logo-section");
+    sec?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const target = sec?.querySelector("lh-logo-editor")?.shadowRoot?.querySelector<HTMLElement>("button.primary, button.btn");
+    target?.focus({ preventScroll: true });
+  };
+
   protected override render() {
     const t = this.t;
     if (!t) return nothing;
@@ -519,6 +565,7 @@ export class LhCardForm extends LitElement {
       <form @submit=${this._submit} novalidate>
         <div class="section">
           <h2>${this.card ? t("edit_card") : t("new_card")}</h2>
+          ${this._renderTilePreview()}
           ${this._renderForWhom()}
           ${this._field("name", t("name"), html`<input id="name" type="text" maxlength="80" .value=${d.name}
             @input=${this._onName} />`)}
@@ -530,6 +577,9 @@ export class LhCardForm extends LitElement {
           </div>
           ${dup ? html`<span class="warn"><ha-icon icon="mdi:alert-outline"></ha-icon>
             ${t("tiles_duplicate", { name: dup.name })}</span>` : nothing}`)}
+          ${d.code.trim() ? html`<div class="preview" aria-label=${t("preview")}>
+            <div class="barcode-box"><lh-barcode .code=${d.code.trim()} .format=${fmt}
+              error-text=${t("render_error", { format: FORMAT_LABELS[fmt] })}></lh-barcode></div></div>` : nothing}
           ${this._field("barcode_format", t("barcode_format"), html`
             <select id="barcode_format" @change=${(e: Event) => {
               const v = (e.target as HTMLSelectElement).value;
@@ -557,32 +607,28 @@ export class LhCardForm extends LitElement {
               @input=${(e: Event) => { this._balance = (e.target as HTMLInputElement).value; }} />`)}</div>
             <div class="grow">${this._text("currency", t("currency"), { max: 3 })}</div>
           </div>` : nothing}
-          ${d.code.trim() ? html`<div class="preview"><span class="label">${t("preview")}</span>
-            <div class="barcode-box"><lh-barcode .code=${d.code.trim()} .format=${fmt}
-              error-text=${t("render_error", { format: FORMAT_LABELS[fmt] })}></lh-barcode></div></div>` : nothing}
         </div>
 
         <details class="more" .open=${this._moreOpen}
           @toggle=${(e: Event) => { this._moreOpen = (e.target as HTMLDetailsElement).open; }}>
           <summary>${t("tiles_more")}</summary>
-          <div class="section">
+          <div class="section" id="logo-section">
+            <h2>${t("logo_color_title")}</h2>
+            <lh-logo-editor .hass=${this.hass} .t=${t} language=${this.language} .card=${this.card} .data=${d}
+              .prefs=${this.prefs}
+              @logo-fit-changed=${(e: CustomEvent<{ fit: LogoFit }>) => this._set("logo_fit", e.detail.fit)}
+              @logo-domain-changed=${(e: CustomEvent<{ domain: string }>) => this._set("logo_domain", e.detail.domain)}
+              @logo-state=${(e: CustomEvent<LogoState>) => { e.stopPropagation(); this._logo = e.detail; }}
+              @color-suggested=${this._onColorSuggested}></lh-logo-editor>
+            ${this._errors.logo_domain ? html`<span class="error-text">${this._errors.logo_domain}</span>` : nothing}
             ${this._field("color", t("color"), html`<div class="swatches">
               ${PRESET_COLORS.map((c) => html`<button type="button" class="swatch" style="background:${c}"
-                aria-pressed=${color.toLowerCase() === c.toLowerCase()} aria-label=${c}
+                aria-pressed=${color.toLowerCase() === c.toLowerCase()} aria-label=${colorName(c, t)} title=${colorName(c, t)}
                 @click=${() => this._pickColor(c)}></button>`)}
-              <input id="color" type="color" .value=${color} aria-label=${t("color")}
+              <input id="color" type="color" .value=${color} aria-label=${t("color_custom", { name: colorName(color, t) })}
                 @input=${(e: Event) => this._pickColor((e.target as HTMLInputElement).value.toUpperCase())} />
             </div>
             ${this._colorFromLogo ? html`<span class="hint">${t("color_from_logo")}</span>` : nothing}`)}
-          </div>
-
-          <div class="section">
-            <h2>${t("logo")}</h2>
-            <lh-logo-editor .hass=${this.hass} .t=${t} language=${this.language} .card=${this.card} .data=${d}
-              @logo-fit-changed=${(e: CustomEvent<{ fit: LogoFit }>) => this._set("logo_fit", e.detail.fit)}
-              @logo-domain-changed=${(e: CustomEvent<{ domain: string }>) => this._set("logo_domain", e.detail.domain)}
-              @color-suggested=${this._onColorSuggested}></lh-logo-editor>
-            ${this._errors.logo_domain ? html`<span class="error-text">${this._errors.logo_domain}</span>` : nothing}
           </div>
 
           <div class="section">
