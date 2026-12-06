@@ -11,9 +11,9 @@
           "default_country": "Country"
         },
         "data_description": {
-          "logo_dev_token": "Starts with pk_. You can also add it later in the options.",
+          "logo_dev_token": "Starts with pk_. With a key, Logo.dev turns on by itself. You can also add it later in the options.",
           "test_logo_dev_key": "Sends one request to Logo.dev with the new key; if it does not work the form stays open.",
-          "logo_providers": "Uncheck all to allow only uploaded logos.",
+          "logo_providers": "Already on: the shop's website and logoapi.sh. When you add a card, Home Assistant sends them only the shop's website address (e.g. coop.it) to download the logo, never your codes. To use only uploaded logos, uncheck both and leave the key empty.",
           "default_country": "Shop list for users who did not choose their own country."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Users can choose up to two countries of their own in the panel settings.",
           "price_compare": "`{query}` is replaced with the searched text.",
-          "logo_providers": "Leave empty to allow only uploaded logos.",
-          "logo_dev_token": "Leave empty to keep the saved key. Starts with pk_.",
+          "logo_providers": "Home Assistant sends them only the shop's website address (e.g. coop.it), never your codes. To use only uploaded logos, uncheck both and remove the Logo.dev key.",
+          "logo_dev_token": "Leave empty to keep the saved key. Starts with pk_. With a key, Logo.dev turns on by itself; remove the key to turn it off.",
           "test_logo_dev_key": "Sends one request to Logo.dev with the new key; if it does not work the form stays open.",
           "logo_dev_token_clear": "Delete the saved key.",
           "logo_max_files": "Uploads and downloads beyond this limit are refused (1-2000). Each card can keep two files (current and previous logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (no key)",
-        "logo_dev": "Logo.dev (needs the household's key)",
         "website": "Store website (favicon / icon)"
       }
     },

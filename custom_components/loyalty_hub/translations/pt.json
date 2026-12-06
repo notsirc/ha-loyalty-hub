@@ -11,9 +11,9 @@
           "default_country": "País"
         },
         "data_description": {
-          "logo_dev_token": "Começa por pk_. Também pode adicioná-la mais tarde nas opções.",
+          "logo_dev_token": "Começa por pk_. Com uma chave, o Logo.dev liga-se sozinho. Também pode adicioná-la mais tarde nas opções.",
           "test_logo_dev_key": "Envia um pedido ao Logo.dev com a nova chave; se não funcionar, o formulário continua aberto.",
-          "logo_providers": "Desmarque todos para permitir só logótipos carregados.",
+          "logo_providers": "Já ligados: o site da loja e o logoapi.sh. Quando adiciona um cartão, o Home Assistant envia-lhes apenas o endereço do site da loja (ex.: coop.it) para obter o logótipo, nunca os seus códigos. Para usar só logótipos carregados, desmarque os dois e deixe a chave vazia.",
           "default_country": "Lista de lojas para os utilizadores que não escolheram o próprio país."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Os utilizadores podem escolher até dois países próprios nas definições do painel.",
           "price_compare": "`{query}` é substituído pelo texto pesquisado.",
-          "logo_providers": "Deixe vazio para permitir só logótipos carregados.",
-          "logo_dev_token": "Deixe vazio para manter a chave guardada. Começa por pk_.",
+          "logo_providers": "O Home Assistant envia-lhes apenas o endereço do site da loja (ex.: coop.it), nunca os seus códigos. Para usar só logótipos carregados, desmarque os dois e remova a chave do Logo.dev.",
+          "logo_dev_token": "Deixe vazio para manter a chave guardada. Começa por pk_. Com uma chave, o Logo.dev liga-se sozinho; remova a chave para o desligar.",
           "test_logo_dev_key": "Envia um pedido ao Logo.dev com a nova chave; se não funcionar, o formulário continua aberto.",
           "logo_dev_token_clear": "Elimina a chave guardada.",
           "logo_max_files": "Carregamentos e transferências acima deste limite são recusados (1-2000). Cada cartão pode ter dois ficheiros (logótipo atual e anterior).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (sem chave)",
-        "logo_dev": "Logo.dev (precisa da chave da casa)",
         "website": "Site da loja (favicon / ícone)"
       }
     },

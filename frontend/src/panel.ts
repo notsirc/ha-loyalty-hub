@@ -2,7 +2,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import {
-  ChangeBatcher, deleteCard, dismissInbox, getPrefs, getSettings, listCards, listInbox, listNotifyServices, listTrash, setPrefs,
+  ChangeBatcher, deleteCard, dismissInbox, getNearby, getPrefs, getSettings, listCards, listInbox, listNotifyServices, listTrash, setPrefs,
   subscribeChanges,
 } from "./api";
 import { computeGroups, groupOf, type CardGroup } from "./groups";
@@ -56,6 +56,8 @@ export class LoyaltyHubPanel extends LitElement {
   @state() private _hidden: ReadonlySet<string> = new Set();
   /** §11.5: browser-only position for the "Near you" section. */
   @state() private _position: Position | null = null;
+  /** §18.4: saved shops near the user (server, from HA's position). */
+  @state() private _nearIds: ReadonlySet<string> = new Set();
   /** §11.7: open the selected card in cashier mode. */
   @state() private _cashier = false;
   /** §12.8: trash entries visible to the user (null = not loaded yet). */
@@ -189,9 +191,20 @@ export class LoyaltyHubPanel extends LitElement {
         this._loadTrash();
         this._loadSettings();
         this._loadInbox();
+        this._loadNearby();
         this._syncLanguage();
         this._subscribe();
       }
+    }
+  }
+
+  /** §18.4: older backend or error → empty (the browser position still works). */
+  private async _loadNearby() {
+    if (!this.hass) return;
+    try {
+      this._nearIds = new Set(await getNearby(this.hass));
+    } catch {
+      this._nearIds = new Set();
     }
   }
 
@@ -238,14 +251,14 @@ export class LoyaltyHubPanel extends LitElement {
 
   /**
    * §17.6: with no phone chosen yet (never, not even "None" by hand) and exactly one phone of this
-   * user, choose it once; afterwards `notify_chosen` is true and the user's choice stays.
+   * user (the server ignores a watch that never reports), choose it once; afterwards `notify_chosen` is true and the user's choice stays.
    */
   private async _maybePickPhone() {
     const p = this._prefs;
     if (!p || p.notify_service || p.notify_chosen) return;
-    const { own } = await listNotifyServices(this.hass);
-    if (own.length !== 1) return;
-    this._prefs = await setPrefs(this.hass, { notify_service: own[0] });
+    const { suggested } = await listNotifyServices(this.hass);
+    if (!suggested) return;
+    this._prefs = await setPrefs(this.hass, { notify_service: suggested });
   }
 
   /**
@@ -281,6 +294,7 @@ export class LoyaltyHubPanel extends LitElement {
         (p) => { this._logoRefresh = p; }, {
           onInbox: () => this._loadInbox(),
           onSettings: () => this._loadSettings(),
+          onNearby: () => this._loadNearby(),
         });
       if (this.isConnected) this._unsub = unsub;
       else await unsub();
@@ -735,6 +749,7 @@ export class LoyaltyHubPanel extends LitElement {
         return html`<lh-group-detail .hass=${this.hass} .t=${t} language=${this._lang} .settings=${this._userSettings}
           .prefs=${this._prefs} .cards=${cards} .group=${this._groupOf(cards, card)} .selectedId=${card.id}
           .cashier=${this._cashier} .position=${this._prefs?.nearby === false ? null : this._position}
+          .nearIds=${this._prefs?.nearby === false ? null : this._nearIds}
           @tab-changed=${(e: CustomEvent<{ cardId: string }>) => this._selectTab(e.detail.cardId)}
           @prefs-changed=${(e: CustomEvent<{ prefs: UserPrefs }>) => this._onPrefsChanged(e.detail.prefs)}
           @cashier-opened=${() => this._onCashierOpened()}
@@ -782,6 +797,7 @@ export class LoyaltyHubPanel extends LitElement {
           <lh-list-view .hass=${this.hass} .cards=${cards} .t=${t} .settings=${this._userSettings}
             .prefs=${this._prefs} .onlyIds=${this._inboxOnly}
             language=${this._lang} .position=${this._prefs?.nearby === false ? null : this._position}
+          .nearIds=${this._prefs?.nearby === false ? null : this._nearIds}
             @open-card=${(e: CustomEvent<{ id: string }>) => this._openCard(e.detail.id)}
             @prefs-changed=${(e: CustomEvent<{ prefs: UserPrefs }>) => this._onPrefsChanged(e.detail.prefs)}
             @clear-only=${() => { this._inboxOnly = null; }}

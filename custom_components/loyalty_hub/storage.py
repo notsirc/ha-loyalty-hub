@@ -38,9 +38,10 @@ from .core.countries import resolve_country
 from .core.logo_cache import default_cache_state, load_cache_state
 from .core.logo_key import logo_dev_state
 from .core.logo_preview import PreviewStore
-from .core.logo_sources import PROVIDER_LOGO_DEV, PROVIDER_ORDER
+from .core.logo_sources import enabled_providers
 from .core.models import Card, UserPrefs, default_prefs
 from .core.permissions import Actor
+from .core.places import NearbyTracker
 from .core.trash import TrashEntry
 from .core.settings import (
     sanitize_currency,
@@ -173,6 +174,8 @@ class LoyaltyHubData:
     inbox_notifier: InboxNotifier | None = None
     nfc: NfcManager | None = None
     reminders: UnusedReminders | None = None
+    # §18.4: in-memory "here" set per user (saved shops near the person).
+    nearby: NearbyTracker = field(default_factory=NearbyTracker)
     # §14.2: in-memory logo previews (never persisted).
     previews: PreviewStore = field(default_factory=PreviewStore)
     # §14.2: one logo file operation at a time per card.
@@ -212,19 +215,15 @@ class LoyaltyHubData:
 
     @property
     def logo_dev_state(self) -> str:
-        """`ready` | `no_key` | `disabled` (provider off in the options)."""
-        enabled = PROVIDER_LOGO_DEV in (self.entry.options.get(CONF_LOGO_PROVIDERS) or [])
-        return logo_dev_state(enabled, self.logo_dev_token)
+        """`ready` | `no_key` (§19)."""
+        return logo_dev_state(self.logo_dev_token)
 
     @property
     def logo_providers(self) -> list[str]:
-        """Enabled online providers, in canonical order; logo_dev only when `ready`."""
-        enabled = set(self.entry.options.get(CONF_LOGO_PROVIDERS) or [])
-        return [
-            p
-            for p in PROVIDER_ORDER  # §15.1
-            if p in enabled and (p != PROVIDER_LOGO_DEV or self.logo_dev_token)
-        ]
+        """Enabled online providers, in canonical order; logo_dev only with a key (§19)."""
+        return enabled_providers(
+            self.entry.options.get(CONF_LOGO_PROVIDERS), self.logo_dev_token
+        )
 
     @property
     def logo_cache_days(self) -> int | None:

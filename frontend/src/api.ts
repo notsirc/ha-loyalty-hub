@@ -1,6 +1,6 @@
 // Typed wrappers for every WebSocket command in docs/ARCHITETTURA.md §5.
 import type {
-  Card, CardsGetResult, ChangeEvent, EditableCard, ExportResult, HaUser, HaZone, HomeAssistant, ImportFormat, ImportResult,
+  AddLocationResult, Card, CardsGetResult, ChangeEvent, EditableCard, ExportResult, HaUser, HaZone, HomeAssistant, ImportFormat, ImportResult,
   HouseholdShop, ImportSources, IoFormat, LogoDevState, LogoKeyTestResult, LogoLookupProvider, LogoPreview, LogoProvider,
   Features, InboxItem, LogoRefreshProgress, LoyaltySettings, NfcTag, TransactionType, TrashItem, TrashResponse, UserPrefs,
 } from "./types";
@@ -84,6 +84,8 @@ export interface ExtraEvents {
   onInbox?: () => void;
   onSettings?: () => void;
   onNfcLinked?: (cardId: string) => void;
+  /** §18.4: the user's "here" set changed (reload `nearby`). */
+  onNearby?: () => void;
 }
 export const subscribeChanges = (
   hass: HomeAssistant, cb: (cardIds: string[] | null) => void, onTrash?: () => void,
@@ -104,6 +106,8 @@ export const subscribeChanges = (
       extra?.onInbox?.();
     } else if (msg?.event === "settings_changed") {
       extra?.onSettings?.();
+    } else if (msg?.event === "nearby") {
+      extra?.onNearby?.();
     } else if (msg?.event === "nfc_linked") {
       const id = (msg as { card_id?: unknown }).card_id;
       if (typeof id === "string") extra?.onNfcLinked?.(id);
@@ -205,10 +209,10 @@ export const listUsers = async (hass: HomeAssistant) =>
 export const listZones = async (hass: HomeAssistant) =>
   (await send<{ zones: HaZone[] }>(hass, "zones")).zones ?? [];
 
-/** §17.6: every mobile_app notify service, and the user's own phones first-class (`own`). */
+/** §17.6: every mobile_app notify service, and the user's own phones first-class (`own`) and the one to choose automatically. */
 export const listNotifyServices = async (hass: HomeAssistant) => {
-  const res = await send<{ services: string[]; own?: string[] }>(hass, "notify_services");
-  return { services: res.services ?? [], own: res.own ?? [] };
+  const res = await send<{ services: string[]; own?: string[]; suggested?: string | null }>(hass, "notify_services");
+  return { services: res.services ?? [], own: res.own ?? [], suggested: res.suggested ?? null };
 };
 
 export const getPrefs = async (hass: HomeAssistant) =>
@@ -222,14 +226,26 @@ export type PrefsChanges = Partial<Pick<UserPrefs,
   | "features_off" | "default_share" | "list_order" | "manual_order" | "low_balance_threshold"
   | "cashier_high_contrast"
   // §17.2
-  | "find_by_code" | "expiry_warning_days" | "auto_used" | "auto_used_seconds" | "logo_search_unified">>;
+  | "find_by_code" | "expiry_warning_days" | "auto_used" | "auto_used_seconds" | "logo_search_unified"
+  // §18.6
+  | "reminder_time">>;
 
 export const setPrefs = async (hass: HomeAssistant, prefs: PrefsChanges) =>
   (await send<{ prefs: UserPrefs }>(hass, "prefs/set", { prefs })).prefs;
 
 // ---- v0.4 (§11) ----
-export const addLocation = async (hass: HomeAssistant, cardId: string, latitude: number, longitude: number) =>
-  (await send<{ card: Card }>(hass, "cards/add_location", { card_id: cardId, latitude, longitude })).card;
+/**
+ * §18.2: without `coords` the server uses the user's own HA position (recent and precise only):
+ * `card: null` = not usable. `{ request: true }` asks the user's phone for one update first
+ * (the answer may take 25 s). The coordinates never come back.
+ */
+export const addLocation = (hass: HomeAssistant, cardId: string,
+  opts?: { latitude: number; longitude: number } | { request: true }) =>
+  send<AddLocationResult>(hass, "cards/add_location", { card_id: cardId, ...(opts ?? {}) });
+
+/** §18.4: cards whose saved shop is near the user, from the position HA already has. */
+export const getNearby = async (hass: HomeAssistant) =>
+  (await send<{ card_ids: string[] }>(hass, "nearby")).card_ids;
 
 export const removeLocation = async (hass: HomeAssistant, cardId: string, locationId: string) =>
   (await send<{ card: Card }>(hass, "cards/remove_location", { card_id: cardId, location_id: locationId })).card;

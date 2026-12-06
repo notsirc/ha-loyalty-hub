@@ -199,8 +199,17 @@ export function currentPosition(): Promise<GeolocationPosition> {
       reject(new Error("unavailable"));
       return;
     }
+    // The browser's own timeout does not run while the permission is pending: never wait forever.
+    setTimeout(() => reject(new Error("timeout")), 20000);
     navigator.geolocation.getCurrentPosition(resolve, reject, {
       enableHighAccuracy: true, timeout: 15000, maximumAge: 60000,
     });
   });
+}
+
+/** The Home Assistant Android app does not give the position to web pages, not even over HTTPS. */
+export function inAndroidApp(): boolean {
+  const w = window as unknown as { externalApp?: unknown; externalAppV2?: unknown };
+  return !!(w.externalApp || w.externalAppV2)
+    || /Home Assistant\/.*Android|Android.*Home Assistant\//i.test(navigator.userAgent || "");
 }

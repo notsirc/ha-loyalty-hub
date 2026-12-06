@@ -11,9 +11,9 @@
           "default_country": "Land"
         },
         "data_description": {
-          "logo_dev_token": "Starter med pk_. Du kan også tilføje den senere i indstillingerne.",
+          "logo_dev_token": "Begynder med pk_. Med en nøgle slår Logo.dev sig selv til. Du kan også tilføje den senere i indstillingerne.",
           "test_logo_dev_key": "Sender én anmodning til Logo.dev med den nye nøgle; hvis den ikke virker, forbliver formularen åben.",
-          "logo_providers": "Fjern alle flueben for kun at tillade uploadede logoer.",
+          "logo_providers": "Allerede slået til: butikkens hjemmeside og logoapi.sh. Når du tilføjer et kort, sender Home Assistant dem kun butikkens hjemmesideadresse (f.eks. coop.it) for at hente logoet, aldrig dine koder. Vil du kun bruge uploadede logoer, så fjern begge flueben og lad nøglen stå tom.",
           "default_country": "Butiksliste for brugere, der ikke har valgt deres eget land."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Brugere kan vælge op til to egne lande i panelets indstillinger.",
           "price_compare": "`{query}` erstattes med den søgte tekst.",
-          "logo_providers": "Lad feltet være tomt for kun at tillade uploadede logoer.",
-          "logo_dev_token": "Lad feltet være tomt for at beholde den gemte nøgle. Starter med pk_.",
+          "logo_providers": "Home Assistant sender dem kun butikkens hjemmesideadresse (f.eks. coop.it), aldrig dine koder. Vil du kun bruge uploadede logoer, så fjern begge flueben og fjern Logo.dev-nøglen.",
+          "logo_dev_token": "Lad feltet stå tomt for at beholde den gemte nøgle. Begynder med pk_. Med en nøgle slår Logo.dev sig selv til; fjern nøglen for at slå det fra.",
           "test_logo_dev_key": "Sender én anmodning til Logo.dev med den nye nøgle; hvis den ikke virker, forbliver formularen åben.",
           "logo_dev_token_clear": "Slet den gemte nøgle.",
           "logo_max_files": "Uploads og downloads ud over grænsen afvises (1-2000). Hvert kort kan have to filer (nuværende og forrige logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (ingen nøgle)",
-        "logo_dev": "Logo.dev (kræver husstandens nøgle)",
         "website": "Butikkens hjemmeside (favicon / ikon)"
       }
     },

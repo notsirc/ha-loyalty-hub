@@ -39,6 +39,8 @@ export class LhGroupDetail extends LitElement {
   @property() selectedId = "";
   @property({ type: Boolean }) cashier = false;
   @property({ attribute: false }) position: Position | null = null;
+  /** §18.4: server `nearby` ids. */
+  @property({ attribute: false }) nearIds: ReadonlySet<string> | null = null;
   /** Hides the group menu (no split / merge / tab order). */
   @property({ type: Boolean, attribute: "no-group-menu" }) noGroupMenu = false;
   @state() private _mergeOpen = false;
@@ -101,7 +103,7 @@ export class LhGroupDetail extends LitElement {
     const g = this.group;
     if (!g?.cards.length) return undefined;
     return g.cards.find((c) => c.id === this.selectedId)
-      ?? pickTab(g, { userId: this._userId, position: this.position, hass: this.hass });
+      ?? pickTab(g, { userId: this._userId, position: this.position, hass: this.hass, nearIds: this.nearIds });
   }
 
   private _select(cardId: string) {

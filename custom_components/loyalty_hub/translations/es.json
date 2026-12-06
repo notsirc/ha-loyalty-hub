@@ -11,9 +11,9 @@
           "default_country": "País"
         },
         "data_description": {
-          "logo_dev_token": "Empieza por pk_. También puedes añadirla más tarde en las opciones.",
+          "logo_dev_token": "Empieza por pk_. Con una clave, Logo.dev se activa solo. También puedes añadirla más tarde en las opciones.",
           "test_logo_dev_key": "Envía una solicitud a Logo.dev con la nueva clave; si no funciona, el formulario sigue abierto.",
-          "logo_providers": "Desmarca todo para permitir solo logos subidos.",
+          "logo_providers": "Ya activados: la web de la tienda y logoapi.sh. Al añadir una tarjeta, Home Assistant les envía solo la dirección web de la tienda (p. ej. coop.it) para descargar el logo, nunca tus códigos. Para usar solo logos subidos, desmarca los dos y deja la clave vacía.",
           "default_country": "Lista de tiendas para los usuarios que no han elegido su propio país."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Los usuarios pueden elegir hasta dos países propios en los ajustes del panel.",
           "price_compare": "`{query}` se sustituye por el texto buscado.",
-          "logo_providers": "Déjalo vacío para permitir solo logos subidos.",
-          "logo_dev_token": "Déjalo vacío para mantener la clave guardada. Empieza por pk_.",
+          "logo_providers": "Home Assistant les envía solo la dirección web de la tienda (p. ej. coop.it), nunca tus códigos. Para usar solo logos subidos, desmarca los dos y quita la clave de Logo.dev.",
+          "logo_dev_token": "Déjalo vacío para conservar la clave guardada. Empieza por pk_. Con una clave, Logo.dev se activa solo; quita la clave para desactivarlo.",
           "test_logo_dev_key": "Envía una solicitud a Logo.dev con la nueva clave; si no funciona, el formulario sigue abierto.",
           "logo_dev_token_clear": "Elimina la clave guardada.",
           "logo_max_files": "Las subidas y descargas por encima de este límite se rechazan (1-2000). Cada tarjeta puede tener dos archivos (logo actual y anterior).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (sin clave)",
-        "logo_dev": "Logo.dev (necesita la clave de la casa)",
         "website": "Web de la tienda (favicon / icono)"
       }
     },

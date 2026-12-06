@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { addLocation, clearPointsHistory, getLogoProviders, markUsed, removeLocation } from "../api";
 import { composeImage, FORMAT_LABELS } from "../barcode";
-import type { I18nKey, Translate } from "../i18n";
+import type { Translate } from "../i18n";
 import { isValidDomain } from "../logo";
 import { sharedStyles } from "../styles";
 import { autoUsedMs, featureOn, type Card, type CardLocation, type HomeAssistant, type LoyaltySettings, type UserPrefs } from "../types";
@@ -16,10 +16,12 @@ import "./lh-card-tile";
 import "./lh-cashier-view";
 import type { CashierTab } from "./lh-cashier-view";
 import "./lh-dialog";
+import "./lh-location-help";
+import type { LocationHelpReason } from "./lh-location-help";
 import "./lh-logo-preview-dialog";
 import type { LhLogoPreviewDialog } from "./lh-logo-preview-dialog";
 import {
-  AutoUsedTimer, cardLink, copyText, currentPosition, observeVisible, wsErrorText,
+  AutoUsedTimer, cardLink, copyText, currentPosition, inAndroidApp, observeVisible, wsErrorText,
 } from "./lh-helpers";
 import "./lh-nfc-dialog";
 import "./lh-points-chart";
@@ -48,6 +50,8 @@ import "./lh-voucher-section";
 export interface ExtraAction { id: string; label: string; icon: string }
 
 const TOUCH_QUERY = "(pointer: coarse)";
+/** §18.3: no HA position for more than a day = the app does not send it in the background. */
+const NEED_ALWAYS_AGE_MIN = 1440;
 
 export class LhDetailView extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
@@ -71,6 +75,11 @@ export class LhDetailView extends LitElement {
   @state() private _cashierOpen = false;
   @state() private _locating = false;
   @state() private _toRemove: CardLocation | null = null;
+  /** §18.3: help dialog to turn the location on. */
+  @state() private _help: LocationHelpReason | null = null;
+  /** §18.2: waiting for the phone's answer (up to 25 s). */
+  @state() private _askingPhone = false;
+  @state() private _hereNeedAlways = false;
   @state() private _touch = false;
   /** §14.2: null until the "Logo" section is opened the first time. */
   @state() private _logoProviders: string[] | null = null;
@@ -127,6 +136,18 @@ export class LhDetailView extends LitElement {
       color: var(--primary-color); font-weight: 500; list-style: none;
     }
     details.more-actions > summary::-webkit-details-marker { display: none; }
+    .here-box {
+      margin: 0 0 16px; padding: 12px; border-radius: 12px;
+      border: 1px dashed var(--divider-color); display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    }
+    .here-box p { margin: 0; }
+    .here-box .here-note { margin: 0; }
+    .here-note { display: flex; gap: 6px; align-items: flex-start; margin: -8px 0 16px; font-size: 0.9em; --mdc-icon-size: 18px; }
+    .here-note .link {
+      background: none; border: none; padding: 0; margin-inline-start: 4px; cursor: pointer;
+      color: var(--primary-color); text-decoration: underline; font: inherit;
+    }
+    details.here-saved > summary { gap: 6px; }
     .places { list-style: none; margin: 8px 0 0; padding: 0; }
     .places li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--divider-color); }
     .places li:last-child { border-bottom: none; }
@@ -323,32 +344,45 @@ export class LhDetailView extends LitElement {
     fireEvent(this, "cashier-closed");
   }
 
-  /** §11.5: one explicit position request, sent to the server only here. */
+  /**
+   * §18.2: "I'm here". 1) the position of the user's phone HA already has; 2) the browser (never in
+   * the Android app, which does not support it); 3) one update asked to the phone. Nothing usable →
+   * §18.3 help dialog with the reason.
+   */
   private async _hereNow() {
     const t = this.t;
-    if (!window.isSecureContext || !navigator.geolocation) {
-      this._toast(t("tiles_geo_unavailable"));
-      return;
-    }
     this._locating = true;
+    this._hereNeedAlways = false;
     try {
-      let pos: GeolocationPosition;
-      try {
-        pos = await currentPosition();
-      } catch (err) {
-        const code = (err as GeolocationPositionError)?.code;
-        const key: I18nKey = code === 1 ? "tiles_geo_denied" : "tiles_geo_failed";
-        this._toast(t(key));
+      const before = this.card.locations?.length ?? 0;
+      let res = await addLocation(this.hass, this.card.id);
+      if (!res.card && !inAndroidApp()) {
+        const pos = await currentPosition().catch(() => null);
+        if (pos) {
+          res = await addLocation(this.hass, this.card.id,
+            { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+        }
+      }
+      if (!res.card && res.has_phone && res.ha_position !== "zone_only") {
+        this._askingPhone = true;
+        res = await addLocation(this.hass, this.card.id, { request: true });
+      }
+      if (!res.card) {
+        this._help = !res.has_phone ? "no_phone" : res.ha_position === "ok" ? "none" : res.ha_position;
         return;
       }
-      const before = this.card.locations?.length ?? 0;
-      const card = await addLocation(this.hass, this.card.id, pos.coords.latitude, pos.coords.longitude);
-      fireEvent(this, "card-updated", { card });
-      this._toast(t((card.locations?.length ?? 0) > before ? "tiles_place_saved" : "tiles_place_known"));
+      fireEvent(this, "card-updated", { card: res.card });
+      const added = (res.card.locations?.length ?? 0) > before;
+      // §18.3: saved with the browser, but HA gets no (recent) background position.
+      this._hereNeedAlways = res.source === "browser"
+        && (res.ha_position === "none" || res.ha_position === "zone_only" || (res.ha_age_min ?? 0) > NEED_ALWAYS_AGE_MIN);
+      if (!this._hereNeedAlways) this._toast(t(added ? "here_saved" : "tiles_place_known"));
+      else if (!added) this._toast(t("tiles_place_known"));
     } catch (err) {
       this._toast(wsErrorText(err, t));
     } finally {
       this._locating = false;
+      this._askingPhone = false;
     }
   }
 
@@ -376,25 +410,48 @@ export class LhDetailView extends LitElement {
     }
   }
 
+  private _hereButton() {
+    const t = this.t;
+    return html`<button class="btn" ?disabled=${this._locating} @click=${this._hereNow}>
+      <ha-icon icon="mdi:crosshairs-gps"></ha-icon>${t(this._askingPhone ? "here_asking_phone"
+        : this._locating ? "tiles_locating" : "here_button")}</button>`;
+  }
+
+  private _hereNote() {
+    if (!this._hereNeedAlways) return nothing;
+    const t = this.t;
+    return html`<p class="here-note" role="status"><ha-icon icon="mdi:information-outline"></ha-icon>
+      <span>${t("here_saved_need_always")}
+        <button class="link" @click=${() => { this._help = "need_always"; }}>${t("here_how")}</button></span></p>`;
+  }
+
+  /** §18.1: visible box (no saved shop) or a "📍 N saved shops" row that opens the list. */
   private _renderPlaces() {
     const t = this.t;
     const c = this.card;
     const places = c.locations ?? [];
+    if (!places.length) {
+      return html`<div class="here-box">
+        <p>📍 ${t("here_prompt")}</p>
+        ${this._hereButton()}
+        ${this._hereNote()}
+      </div>`;
+    }
     return html`
-      <details class="more-actions discreet">
-        <summary><ha-icon icon="mdi:map-marker-radius"></ha-icon>${t("tiles_places_title", { count: places.length })}</summary>
-        <p class="hint">${t("tiles_places_hint")}</p>
-        <button class="btn" ?disabled=${this._locating} @click=${this._hereNow}>
-          <ha-icon icon="mdi:crosshairs-gps"></ha-icon>${this._locating ? t("tiles_locating") : t("tiles_here_now")}</button>
-        ${places.length ? html`<ul class="places">
+      <details class="more-actions here-saved">
+        <summary><span aria-hidden="true">📍</span>${t("here_saved_n", { count: places.length })}</summary>
+        <ul class="places">
           ${places.map((p, i) => html`<li>
             <ha-icon icon="mdi:map-marker"></ha-icon>
             <span title=${t("tiles_place_n", { n: i + 1 })}>${this._coord(p.lat)}, ${this._coord(p.lon)}</span>
             ${c.can_edit ? html`<button class="icon-btn" title=${t("tiles_place_remove")} aria-label=${t("tiles_place_remove")}
               @click=${() => { this._toRemove = p; }}><ha-icon icon="mdi:delete-outline"></ha-icon></button>` : nothing}
           </li>`)}
-        </ul>` : nothing}
-      </details>`;
+        </ul>
+        <div class="actions">${this._hereButton()}</div>
+        <p class="hint">${t("here_privacy")}</p>
+      </details>
+      ${this._hereNote()}`;
   }
 
   /** §12.6: the panel pushes a history entry for the cashier overlay. */
@@ -630,6 +687,8 @@ export class LhDetailView extends LitElement {
         <span class="tap-hint"><ha-icon icon="mdi:gesture-tap"></ha-icon>${t("tiles_cashier_tap")}</span>
       </button>
 
+      ${this._renderPlaces()}
+
       ${this._touch ? nothing : this._renderActions()}
 
       <div class="meta">
@@ -667,7 +726,6 @@ export class LhDetailView extends LitElement {
         </div>
       </details>
 
-      ${this._renderPlaces()}
       ${this._renderLogo()}
 
       ${links.length ? html`
@@ -695,6 +753,9 @@ export class LhDetailView extends LitElement {
         <button slot="actions" class="btn" @click=${() => { this._clearHistoryOpen = false; }}>${t("cancel")}</button>
         <button slot="actions" class="btn danger" ?disabled=${this._busy} @click=${this._clearHistory}>${t("delete")}</button>
       </lh-dialog>
+
+      <lh-location-help .open=${!!this._help} .t=${t} .reason=${this._help ?? "none"}
+        @closed=${() => { this._help = null; }}></lh-location-help>
 
       <lh-dialog .open=${!!this._toRemove} heading=${t("tiles_place_remove")} close-label=${t("close")}
         @closed=${() => { this._toRemove = null; }}>

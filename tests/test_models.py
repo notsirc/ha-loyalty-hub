@@ -196,6 +196,7 @@ def test_prefs():
         "auto_used_seconds": 4,
         "logo_search_unified": True,
         "notify_chosen": False,
+        "reminder_time": "09:00",
     }
     update_prefs(p, {"language": "pt_br"})
     assert p.language == "pt-BR"

@@ -11,9 +11,9 @@
           "default_country": "Paese"
         },
         "data_description": {
-          "logo_dev_token": "Inizia con pk_. Puoi aggiungerla anche più tardi nelle opzioni.",
+          "logo_dev_token": "Inizia con pk_. Con una chiave, Logo.dev si accende da solo. Puoi aggiungerla anche più tardi nelle opzioni.",
           "test_logo_dev_key": "Invia una richiesta a Logo.dev con la chiave nuova; se non funziona il modulo resta aperto.",
-          "logo_providers": "Togli tutte le spunte per permettere solo i loghi caricati.",
+          "logo_providers": "Già accesi: sito del negozio e logoapi.sh. Quando aggiungi una tessera, Home Assistant manda loro solo il sito del negozio (es. coop.it) per scaricare il logo, mai i tuoi codici. Per usare solo i loghi caricati togli le due spunte e lascia vuota la chiave.",
           "default_country": "Elenco dei negozi per chi non ha scelto un paese suo."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Ogni utente può scegliere fino a due paesi suoi nelle impostazioni del pannello.",
           "price_compare": "`{query}` viene sostituito con il testo cercato.",
-          "logo_providers": "Lascia vuoto per permettere solo i loghi caricati.",
-          "logo_dev_token": "Lascia vuoto per tenere la chiave salvata. Inizia con pk_.",
+          "logo_providers": "Home Assistant manda loro solo il sito del negozio (es. coop.it), mai i tuoi codici. Per usare solo i loghi caricati togli le due spunte e rimuovi la chiave Logo.dev.",
+          "logo_dev_token": "Lascia vuoto per tenere la chiave salvata. Inizia con pk_. Con una chiave, Logo.dev si accende da solo; per spegnerlo rimuovi la chiave.",
           "test_logo_dev_key": "Invia una richiesta a Logo.dev con la chiave nuova; se non funziona il modulo resta aperto.",
           "logo_dev_token_clear": "Cancella la chiave salvata.",
           "logo_max_files": "Caricamenti e download oltre questo limite vengono rifiutati (1-2000). Ogni tessera può tenere due file (logo attuale e precedente).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (senza chiave)",
-        "logo_dev": "Logo.dev (serve la chiave della casa)",
         "website": "Sito del negozio (favicon / icona)"
       }
     },

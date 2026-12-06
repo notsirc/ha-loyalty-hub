@@ -31,7 +31,6 @@ from core.logo_key import (
     ERR_KEY_RATE_LIMITED,
     ERR_KEY_REJECTED,
     ERR_SECRET_KEY,
-    STATE_DISABLED,
     STATE_NO_KEY,
     STATE_READY,
     TEST_OK,
@@ -102,10 +101,8 @@ def test_user_key_refused(value, reason):
 
 
 def test_logo_dev_state():
-    assert logo_dev_state(True, USER_KEY) == STATE_READY
-    assert logo_dev_state(True, None) == STATE_NO_KEY
-    assert logo_dev_state(False, USER_KEY) == STATE_DISABLED
-    assert logo_dev_state(False, None) == STATE_DISABLED
+    assert logo_dev_state(USER_KEY) == STATE_READY
+    assert logo_dev_state(None) == STATE_NO_KEY
 
 
 @pytest.mark.parametrize(

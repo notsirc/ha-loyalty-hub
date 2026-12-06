@@ -20,6 +20,20 @@ PROVIDER_WEBSITE = "website"
 # §15.1: the single provider order (Logo.dev -> shop website -> logoapi.sh), used
 # everywhere: "auto" lookups, imports, logo/providers and the options selector.
 PROVIDER_ORDER = (PROVIDER_LOGO_DEV, PROVIDER_WEBSITE, PROVIDER_LOGOAPI)
+
+# §19: services without a key, on by default and switchable in the options. Logo.dev is
+# not in the list: it is on exactly when the household's key is set.
+KEYLESS_PROVIDERS = tuple(p for p in PROVIDER_ORDER if p != PROVIDER_LOGO_DEV)
+
+
+def enabled_providers(selected: object, logo_dev_key: str | None) -> list[str]:
+    """Enabled online providers in canonical order (an old `logo_dev` tick is ignored)."""
+    chosen = selected if isinstance(selected, (list, tuple, set)) else ()
+    return [
+        p
+        for p in PROVIDER_ORDER
+        if (logo_dev_key if p == PROVIDER_LOGO_DEV else p in chosen)
+    ]
 PROVIDERS = PROVIDER_ORDER
 # §14.2: "one tap" order; logo_dev only counts when its key is ready.
 PROVIDER_AUTO = "auto"

@@ -1,5 +1,6 @@
 // §11.5: nearby cards, computed in the browser. The position is requested at most once when the
-// panel opens and never leaves the browser (only the explicit "I'm in this shop now" button sends it).
+// panel opens and never leaves the browser (only the explicit "I'm here" button sends it).
+// §18.4: plus the server's `nearby` ids (saved shops near the position HA already has).
 import type { Card, HomeAssistant, UserPrefs } from "./types";
 
 export interface Position { lat: number; lon: number }
@@ -28,7 +29,14 @@ const num = (v: unknown): number | null => {
 /** True if the card has saved locations or linked zones. */
 export const hasPlaces = (card: Card) => !!(card.locations?.length || card.zones?.length);
 
-export function isNearby(card: Card, pos: Position | null | undefined, hass?: HomeAssistant): boolean {
+/**
+ * Near by the browser position (§11.5) or, §18.4, in `nearIds` (saved shops near the user,
+ * computed by the server from the position HA already has).
+ */
+export function isNearby(
+  card: Card, pos: Position | null | undefined, hass?: HomeAssistant, nearIds?: ReadonlySet<string> | null,
+): boolean {
+  if (nearIds?.has(card.id)) return true;
   if (!pos) return false;
   for (const l of card.locations ?? []) {
     const lat = num(l?.lat);

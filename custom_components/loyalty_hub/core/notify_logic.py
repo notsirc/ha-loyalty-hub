@@ -39,6 +39,20 @@ def low_balance_log_key(user_id: str, card_id: str) -> str:
     return f"low:{user_id}:{card_id}"
 
 
+def run_log_key(user_id: str, day: str) -> str:
+    """§18.6: the user's daily reminders already ran on `day` (YYYY-MM-DD)."""
+    return f"run:{user_id}:{day}"
+
+
+def reminder_due(
+    reminder_minutes: int, now_local: datetime, notify_log: Mapping[str, str], user_id: str
+) -> bool:
+    """§18.6: local time >= the user's time and not run yet today (catch-up same day)."""
+    if now_local.hour * 60 + now_local.minute < reminder_minutes:
+        return False
+    return run_log_key(user_id, now_local.date().isoformat()) not in notify_log
+
+
 def unused_log_key(user_id: str, zone_entity_id: str) -> str:
     return f"unused:{user_id}:{zone_entity_id}"
 
@@ -132,6 +146,27 @@ def build_zone_notification(
     `todo_counts` (§15.5 shopping_list): {card_id: items to do} of the cards with a
     linked todo list; a line "Conad: 5 items on the list" per card with count > 0.
     """
+    zone_slug = zone_entity_id.split(".", 1)[-1]
+    return _enter_notification(zone_name, f"loyalty_hub_{zone_slug}", cards, t, todo_counts)
+
+
+def build_place_notification(
+    cards: list[Card], t: Translator, todo_counts: Mapping[str, int] | None = None
+) -> Notification:
+    """§18.4: entering a saved shop. Same message as the zones; title = first card."""
+    cards = _sort_for_display(cards)
+    return _enter_notification(
+        cards[0].name, f"loyalty_hub_place_{cards[0].id}", cards, t, todo_counts
+    )
+
+
+def _enter_notification(
+    title: str,
+    tag: str,
+    cards: list[Card],
+    t: Translator,
+    todo_counts: Mapping[str, int] | None,
+) -> Notification:
     message = t("zone.message", count=len(cards), name=cards[0].name)
     lines = [
         t("zone.todo_line", count=n, name=c.name)
@@ -141,14 +176,13 @@ def build_zone_notification(
     if lines:
         message = "\n".join([message, *lines])
     url = f"{PANEL_PATH}?card={cards[0].id}"
-    zone_slug = zone_entity_id.split(".", 1)[-1]
     return Notification(
-        title=zone_name,
+        title=title,
         message=message,
         data={
             "url": url,
             "clickAction": url,
-            "tag": f"loyalty_hub_{zone_slug}",
+            "tag": tag,
             "group": NOTIFY_GROUP,
         },
     )

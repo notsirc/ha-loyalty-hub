@@ -31,6 +31,8 @@ OLD_ISSUE_TRIAL_EXPIRED: Final = "logo_dev_trial_expired"
 SIGNAL_TRASH_CHANGED: Final = f"{DOMAIN}_trash_changed"
 
 EVENT_ZONE_ENTERED: Final = "loyalty_hub_zone_entered"
+# §18.4
+EVENT_PLACE_ENTERED: Final = "loyalty_hub_place_entered"
 
 PANEL_URL_PATH: Final = "loyalty-hub"
 PANEL_COMPONENT: Final = "loyalty-hub-panel"

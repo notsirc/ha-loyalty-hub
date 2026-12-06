@@ -21,7 +21,6 @@ ERR_CANNOT_CONNECT = "cannot_connect"
 # State of the Logo.dev provider for the frontend (`settings.logo_dev.state`).
 STATE_READY = "ready"
 STATE_NO_KEY = "no_key"
-STATE_DISABLED = "disabled"
 
 # Results of the key test (`logo/test_key`).
 TEST_OK = "ok"
@@ -59,10 +58,8 @@ def validate_user_key(value: Any) -> str:
     return key
 
 
-def logo_dev_state(enabled: bool, key: str | None) -> str:
-    """`disabled` (provider off in the options) wins over a missing key."""
-    if not enabled:
-        return STATE_DISABLED
+def logo_dev_state(key: str | None) -> str:
+    """§19: Logo.dev is on exactly when the key is set."""
     return STATE_READY if key else STATE_NO_KEY
 
 

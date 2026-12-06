@@ -45,6 +45,7 @@ from .core.logo_cache import MAX_CACHE_DAYS, MIN_CACHE_DAYS, RefreshProgress
 from .core.logo_key import TEST_MISSING
 from .core.models import Card
 from .core.notify_logic import ZONE_HOME
+from .core.places import suggest_service
 from .core.permissions import (
     Actor,
     can_delete_transaction,
@@ -75,6 +76,7 @@ from .logos import (
     async_test_logo_dev_key,
 )
 from .storage import LoyaltyHubData
+from .places_watcher import async_request_position, ha_position_for_user, user_phones
 from .zone_watcher import async_check_low_balance
 
 if TYPE_CHECKING:
@@ -103,6 +105,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_cards_delete,
         ws_cards_mark_used,
         ws_cards_add_location,
+        ws_nearby,
         ws_cards_remove_location,
         ws_cards_transfer,
         ws_cards_clear_points_history,
@@ -532,21 +535,68 @@ async def ws_cards_mark_used(hass, connection, msg) -> None:
     {
         vol.Required("type"): "loyalty_hub/cards/add_location",
         vol.Required("card_id"): str,
-        vol.Required("latitude"): vol.Any(int, float),
-        vol.Required("longitude"): vol.Any(int, float),
+        vol.Inclusive("latitude", "coords"): vol.Any(int, float),
+        vol.Inclusive("longitude", "coords"): vol.Any(int, float),
+        vol.Optional("request", default=False): bool,
     }
 )
 @websocket_api.async_response
 @_handle_errors
 async def ws_cards_add_location(hass, connection, msg) -> None:
+    """§18.2: without coordinates the server uses the position of the user's own phone
+    (recent and precise only); with `request` it first asks the phone for an update.
+    The coordinates never go back to the client."""
     data = _data(hass)
-    card = _get_usable(data, msg["card_id"], _actor(data, connection))
+    actor = _actor(data, connection)
+    card = _get_usable(data, msg["card_id"], actor)
+    user_id = connection.user.id
+    if msg["request"] and "latitude" not in msg:
+        check = await async_request_position(hass, data, user_id)
+        # Up to 25 s have passed: the card may have changed or be gone.
+        card = _get_usable(data, msg["card_id"], _actor(data, connection))
+    else:
+        check = ha_position_for_user(hass, data, user_id)
+    info = {
+        "ha_position": check.status,
+        "ha_age_min": check.age_min,
+        "has_phone": bool(user_phones(hass, user_id)),
+    }
+    if "latitude" in msg:
+        lat, lon, source = msg["latitude"], msg["longitude"], "browser"
+    elif check.usable and check.position is not None:
+        lat, lon, source = check.position.lat, check.position.lon, "ha"
+    else:
+        connection.send_result(msg["id"], {"card": None, "added": False, "source": None, **info})
+        return
     updated = copy.deepcopy(card)
     # False = an existing point within 100 m already covers this store.
-    if models.add_location(updated, msg["latitude"], msg["longitude"], dt_util.utcnow()):
+    added = models.add_location(updated, lat, lon, dt_util.utcnow())
+    if added:
         data.store.cards[card.id] = updated
         data.store.async_cards_changed(updated)
-    await _single_card_result(hass, connection, msg["id"], updated)
+    # §18.4: the user is in this shop now: near without a notification.
+    if data.nearby.mark_near(connection.user.id, card.id):
+        data.store.async_user_event(connection.user.id, {"event": "nearby"})
+    names = await _user_names(hass)
+    connection.send_result(
+        msg["id"],
+        {"card": _card_out(updated, actor, names), "added": added, "source": source, **info},
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): "loyalty_hub/nearby"})
+@websocket_api.async_response
+@_handle_errors
+async def ws_nearby(hass, connection, msg) -> None:
+    """§18.4: ids of the cards whose saved shop is near the user (no coordinates)."""
+    data = _data(hass)
+    actor = _actor(data, connection)
+    ids = sorted(
+        cid
+        for cid in data.nearby.get(connection.user.id)
+        if cid in data.store.cards and can_view(data.store.cards[cid], Actor(actor.user_id))
+    )
+    connection.send_result(msg["id"], {"card_ids": ids})
 
 
 @websocket_api.websocket_command(
@@ -770,7 +820,11 @@ async def ws_notify_services(hass, connection, msg) -> None:
         }
         & set(services)
     )
-    connection.send_result(msg["id"], {"services": services, "own": own})
+    # §17.6/§18.10: the one the panel may choose by itself (a silent watch does not count).
+    suggested = suggest_service(own, user_phones(hass, user_id))
+    connection.send_result(
+        msg["id"], {"services": services, "own": own, "suggested": suggested}
+    )
 
 
 # ---------------------------------------------------------------- prefs/settings

@@ -11,9 +11,9 @@
           "default_country": "Țară"
         },
         "data_description": {
-          "logo_dev_token": "Începe cu pk_. O poți adăuga și mai târziu, din opțiuni.",
+          "logo_dev_token": "Începe cu pk_. Cu o cheie, Logo.dev pornește singur. O poți adăuga și mai târziu, în opțiuni.",
           "test_logo_dev_key": "Trimite o cerere către Logo.dev cu noua cheie; dacă nu funcționează, formularul rămâne deschis.",
-          "logo_providers": "Debifează tot pentru a permite doar logouri încărcate.",
+          "logo_providers": "Deja pornite: site-ul magazinului și logoapi.sh. Când adaugi un card, Home Assistant le trimite doar adresa site-ului magazinului (ex. coop.it) ca să descarce logoul, niciodată codurile tale. Ca să folosești doar logouri încărcate, debifează-le pe amândouă și lasă cheia goală.",
           "default_country": "Lista de magazine pentru utilizatorii care nu și-au ales propria țară."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Utilizatorii își pot alege până la două țări proprii în setările panoului.",
           "price_compare": "`{query}` este înlocuit cu textul căutat.",
-          "logo_providers": "Lasă gol pentru a permite doar logouri încărcate.",
-          "logo_dev_token": "Lasă gol pentru a păstra cheia salvată. Începe cu pk_.",
+          "logo_providers": "Home Assistant le trimite doar adresa site-ului magazinului (ex. coop.it), niciodată codurile tale. Ca să folosești doar logouri încărcate, debifează-le pe amândouă și șterge cheia Logo.dev.",
+          "logo_dev_token": "Lasă gol ca să păstrezi cheia salvată. Începe cu pk_. Cu o cheie, Logo.dev pornește singur; șterge cheia ca să-l oprești.",
           "test_logo_dev_key": "Trimite o cerere către Logo.dev cu noua cheie; dacă nu funcționează, formularul rămâne deschis.",
           "logo_dev_token_clear": "Șterge cheia salvată.",
           "logo_max_files": "Încărcările și descărcările peste această limită sunt refuzate (1-2000). Fiecare card poate păstra două fișiere (logoul curent și cel anterior).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (fără cheie)",
-        "logo_dev": "Logo.dev (necesită cheia casei)",
         "website": "Site-ul magazinului (favicon / pictogramă)"
       }
     },

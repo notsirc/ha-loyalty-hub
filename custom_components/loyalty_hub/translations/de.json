@@ -11,9 +11,9 @@
           "default_country": "Land"
         },
         "data_description": {
-          "logo_dev_token": "Beginnt mit pk_. Du kannst ihn auch später in den Optionen hinzufügen.",
+          "logo_dev_token": "Beginnt mit pk_. Mit einem Schlüssel schaltet sich Logo.dev von selbst ein. Du kannst ihn auch später in den Optionen hinzufügen.",
           "test_logo_dev_key": "Sendet eine Anfrage mit dem neuen Schlüssel an Logo.dev; funktioniert er nicht, bleibt das Formular offen.",
-          "logo_providers": "Alle abwählen, um nur hochgeladene Logos zu erlauben.",
+          "logo_providers": "Schon eingeschaltet: die Website des Geschäfts und logoapi.sh. Wenn du eine Karte hinzufügst, sendet Home Assistant ihnen nur die Website-Adresse des Geschäfts (z. B. coop.it), um das Logo zu laden, nie deine Codes. Um nur hochgeladene Logos zu nutzen, entferne beide Häkchen und lass den Schlüssel leer.",
           "default_country": "Shopliste für Benutzer, die kein eigenes Land gewählt haben."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Benutzer können in den Einstellungen des Panels bis zu zwei eigene Länder wählen.",
           "price_compare": "`{query}` wird durch den gesuchten Text ersetzt.",
-          "logo_providers": "Leer lassen, um nur hochgeladene Logos zu erlauben.",
-          "logo_dev_token": "Leer lassen, um den gespeicherten Schlüssel zu behalten. Beginnt mit pk_.",
+          "logo_providers": "Home Assistant sendet ihnen nur die Website-Adresse des Geschäfts (z. B. coop.it), nie deine Codes. Um nur hochgeladene Logos zu nutzen, entferne beide Häkchen und den Logo.dev-Schlüssel.",
+          "logo_dev_token": "Leer lassen, um den gespeicherten Schlüssel zu behalten. Beginnt mit pk_. Mit einem Schlüssel schaltet sich Logo.dev von selbst ein; entferne den Schlüssel, um es auszuschalten.",
           "test_logo_dev_key": "Sendet eine Anfrage mit dem neuen Schlüssel an Logo.dev; funktioniert er nicht, bleibt das Formular offen.",
           "logo_dev_token_clear": "Den gespeicherten Schlüssel löschen.",
           "logo_max_files": "Uploads und Downloads über diesem Limit werden abgelehnt (1-2000). Jede Karte kann zwei Dateien behalten (aktuelles und vorheriges Logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (ohne Schlüssel)",
-        "logo_dev": "Logo.dev (braucht den Schlüssel des Haushalts)",
         "website": "Website des Geschäfts (Favicon / Icon)"
       }
     },

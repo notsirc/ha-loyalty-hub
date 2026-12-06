@@ -11,9 +11,9 @@
           "default_country": "Land"
         },
         "data_description": {
-          "logo_dev_token": "Begint met pk_. Je kunt hem ook later in de opties toevoegen.",
+          "logo_dev_token": "Begint met pk_. Met een sleutel gaat Logo.dev vanzelf aan. Je kunt hem ook later toevoegen in de opties.",
           "test_logo_dev_key": "Stuurt één verzoek met de nieuwe sleutel naar Logo.dev; als hij niet werkt, blijft het formulier open.",
-          "logo_providers": "Vink alles uit om alleen geüploade logo's toe te staan.",
+          "logo_providers": "Al aan: de website van de winkel en logoapi.sh. Als je een kaart toevoegt, stuurt Home Assistant hun alleen het websiteadres van de winkel (bijv. coop.it) om het logo te downloaden, nooit je codes. Om alleen geüploade logo's te gebruiken, haal je beide vinkjes weg en laat je de sleutel leeg.",
           "default_country": "Winkellijst voor gebruikers die geen eigen land hebben gekozen."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Gebruikers kunnen in de instellingen van het paneel tot twee eigen landen kiezen.",
           "price_compare": "`{query}` wordt vervangen door de gezochte tekst.",
-          "logo_providers": "Leeg laten om alleen geüploade logo's toe te staan.",
-          "logo_dev_token": "Leeg laten om de opgeslagen sleutel te houden. Begint met pk_.",
+          "logo_providers": "Home Assistant stuurt hun alleen het websiteadres van de winkel (bijv. coop.it), nooit je codes. Om alleen geüploade logo's te gebruiken, haal je beide vinkjes weg en verwijder je de Logo.dev-sleutel.",
+          "logo_dev_token": "Laat leeg om de opgeslagen sleutel te bewaren. Begint met pk_. Met een sleutel gaat Logo.dev vanzelf aan; verwijder de sleutel om het uit te zetten.",
           "test_logo_dev_key": "Stuurt één verzoek met de nieuwe sleutel naar Logo.dev; als hij niet werkt, blijft het formulier open.",
           "logo_dev_token_clear": "De opgeslagen sleutel verwijderen.",
           "logo_max_files": "Uploads en downloads boven deze limiet worden geweigerd (1-2000). Elke kaart kan twee bestanden bewaren (huidig en vorig logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (geen sleutel)",
-        "logo_dev": "Logo.dev (heeft de sleutel van het huishouden nodig)",
         "website": "Website van de winkel (favicon / icoon)"
       }
     },

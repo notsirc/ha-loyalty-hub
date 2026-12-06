@@ -21,7 +21,6 @@ from . import websocket_api
 from .const import (
     CARD_JS,
     DOMAIN,
-    EXPIRY_CHECK_HOUR,
     FRONTEND_DIR,
     I18N_DIR,
     LOGO_DIR,
@@ -42,6 +41,7 @@ from .logo_maintenance import LogoMaintenance
 from .nfc import NfcManager
 from .reminders import UnusedReminders
 from .trash_notify import TrashManager
+from .places_watcher import PlacesWatcher
 from .zone_watcher import ExpiryChecker, ZoneWatcher
 
 _LOGGER = logging.getLogger(__name__)
@@ -161,9 +161,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyaltyHubConfigEntry) -
     entry.async_on_unload(checker.async_start())
 
     async def _startup_check(_hass: HomeAssistant) -> None:
-        # Catch up if HA was down at 09:00 (notify_log prevents duplicates).
-        if dt_util.now().hour >= EXPIRY_CHECK_HOUR:
-            await checker.async_check()
+        # §18.6: catch up the users whose reminder time has passed today
+        # (the per-user `run:` key and the per-expiry keys prevent duplicates).
+        await checker.async_check()
+        # §18.4: persons are loaded now: silent first "here" sets.
+        places.async_recompute()
+
+    places = PlacesWatcher(hass, data)
+    entry.async_on_unload(places.async_start())
 
     entry.async_on_unload(async_at_started(hass, _startup_check))
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))

@@ -35,7 +35,7 @@ from .const import (
 )
 from .core.countries import country_choices, resolve_country
 from .core.logo_key import LogoKeyError, key_test_error, validate_user_key
-from .core.logo_sources import PROVIDER_LOGO_DEV, PROVIDER_ORDER
+from .core.logo_sources import KEYLESS_PROVIDERS
 from .core.price_sites import default_price_sites, suggested_price_sites
 from .core.settings import (
     MAX_LOGO_MAX_FILES,
@@ -54,7 +54,8 @@ CONF_LOGO_DEV_TOKEN_CLEAR = "logo_dev_token_clear"
 # §14.1: "Test the key before saving" (HA dialogs have no free buttons: the box acts as one).
 CONF_TEST_KEY = "test_logo_dev_key"
 
-DEFAULT_PROVIDERS = [PROVIDER_LOGO_DEV]
+# §19: on at the first setup; Logo.dev turns on by itself with a key.
+DEFAULT_PROVIDERS = list(KEYLESS_PROVIDERS)
 LOGO_DEV_SIGNUP_URL = "https://www.logo.dev/"
 
 
@@ -87,7 +88,7 @@ def _country_selector() -> SelectSelector:
 def _providers_selector() -> SelectSelector:
     return SelectSelector(
         SelectSelectorConfig(
-            options=list(PROVIDER_ORDER),  # §15.1: the single order
+            options=list(KEYLESS_PROVIDERS),
             multiple=True,
             mode=SelectSelectorMode.LIST,
             translation_key=CONF_LOGO_PROVIDERS,
@@ -113,7 +114,7 @@ class LoyaltyHubConfigFlow(ConfigFlow, domain=DOMAIN):
         country = resolve_country(self.hass.config.country)
         test_key = True
         if user_input is not None:
-            providers = [p for p in user_input.get(CONF_LOGO_PROVIDERS) or [] if p in PROVIDER_ORDER]
+            providers = [p for p in user_input.get(CONF_LOGO_PROVIDERS) or [] if p in KEYLESS_PROVIDERS]
             country = resolve_country(user_input.get(CONF_DEFAULT_COUNTRY, country))
             test_key = user_input.get(CONF_TEST_KEY, True) is not False
             key, error = _check_key(user_input.get(CONF_LOGO_DEV_TOKEN, ""))
@@ -163,7 +164,7 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
         sites_text = format_price_sites(
             sanitize_price_sites(options.get(CONF_PRICE_COMPARE, DEFAULT_PRICE_COMPARE))
         )
-        providers = [p for p in options.get(CONF_LOGO_PROVIDERS) or [] if p in PROVIDER_ORDER]
+        providers = [p for p in options.get(CONF_LOGO_PROVIDERS) or [] if p in KEYLESS_PROVIDERS]
         max_files = sanitize_logo_max_files(options.get(CONF_LOGO_MAX_FILES))
         max_mb = sanitize_logo_max_mb(options.get(CONF_LOGO_MAX_MB))
         admin_full = options.get(CONF_ADMIN_FULL_ACCESS) is True
@@ -173,7 +174,7 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
         test_key = True
         if user_input is not None:
             sites_text = user_input.get(CONF_PRICE_COMPARE, "")
-            providers = [p for p in user_input.get(CONF_LOGO_PROVIDERS) or [] if p in PROVIDER_ORDER]
+            providers = [p for p in user_input.get(CONF_LOGO_PROVIDERS) or [] if p in KEYLESS_PROVIDERS]
             max_files = sanitize_logo_max_files(user_input.get(CONF_LOGO_MAX_FILES, max_files))
             max_mb = sanitize_logo_max_mb(user_input.get(CONF_LOGO_MAX_MB, max_mb))
             admin_full = user_input.get(CONF_ADMIN_FULL_ACCESS) is True

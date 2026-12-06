@@ -8,14 +8,20 @@ from collections.abc import Callable, Iterable
 from datetime import datetime
 
 from homeassistant.const import EVENT_STATE_CHANGED
-from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import (
+    CoreState,
+    Event,
+    EventStateChangedData,
+    HomeAssistant,
+    callback,
+)
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .const import EVENT_ZONE_ENTERED, EXPIRY_CHECK_HOUR
 from .core import notify_logic
 from .core.features import F_POINTS_EXPIRY, F_SHOPPING_LIST
-from .core.models import Card
+from .core.models import Card, reminder_minutes
 from .core.notify_logic import Notification
 from .storage import LoyaltyHubData
 
@@ -157,7 +163,8 @@ class ZoneWatcher:
 
 
 class ExpiryChecker:
-    """Daily (09:00 local) expiry notifications to card owners."""
+    """§18.6: daily reminders (expiry, points expiry, low balance) at each user's
+    `reminder_time`; a tick every minute, at most one run per user and day."""
 
     def __init__(self, hass: HomeAssistant, data: LoyaltyHubData) -> None:
         self.hass = hass
@@ -165,22 +172,64 @@ class ExpiryChecker:
 
     @callback
     def async_start(self) -> Callable[[], None]:
-        return async_track_time_change(
-            self.hass, self._async_on_time, hour=EXPIRY_CHECK_HOUR, minute=0, second=0
+        unsub_tick = async_track_time_change(self.hass, self._async_on_tick, second=0)
+        unsub_prune = async_track_time_change(
+            self.hass, self._async_on_prune, hour=EXPIRY_CHECK_HOUR, minute=0, second=30
         )
 
-    async def _async_on_time(self, _now: datetime) -> None:
-        await self.async_check()
+        def _unsub() -> None:
+            unsub_tick()
+            unsub_prune()
 
-    async def async_check(self) -> None:
+        return _unsub
+
+    async def _async_on_tick(self, _now: datetime) -> None:
+        # While HA starts the phones' notify services may be missing and today's run
+        # would be lost: the check at the end of the start (setup) catches up.
+        if self.hass.state is CoreState.running:
+            await self.async_check()
+
+    async def _async_on_prune(self, _now: datetime) -> None:
+        store = self.data.store
+        if notify_logic.prune_notify_log(store.notify_log, dt_util.utcnow(), dt_util.now().date()):
+            store.async_schedule_save()
+
+    async def _user_ids(self) -> list[str]:
+        return [
+            u.id
+            for u in await self.hass.auth.async_get_users()
+            if u.is_active and not u.system_generated
+        ]
+
+    def due_users(self, user_ids: Iterable[str], now_local: datetime) -> set[str]:
+        store = self.data.store
+        return {
+            uid
+            for uid in user_ids
+            if notify_logic.reminder_due(
+                reminder_minutes(store.get_prefs(uid).reminder_time), now_local, store.notify_log, uid
+            )
+        }
+
+    async def async_check(self, user_ids: Iterable[str] | None = None) -> None:
+        """Run the reminders of the users whose time has come (all given users if
+        `user_ids` is passed explicitly and their time has come too)."""
         store = self.data.store
         now = dt_util.utcnow()
-        today = dt_util.now().date()
-        changed = notify_logic.prune_notify_log(store.notify_log, now, today) > 0
-        due = notify_logic.expiry_due(
-            store.cards.values(), today, self.data.expiry_days_for, store.notify_log
+        now_local = dt_util.now()
+        today = now_local.date()
+        due_users = self.due_users(
+            user_ids if user_ids is not None else await self._user_ids(), now_local
         )
-        for card in due:
+        if not due_users:
+            return
+        # Recorded before sending: a slow run never starts twice the same day.
+        for uid in due_users:
+            store.notify_log[notify_logic.run_log_key(uid, today.isoformat())] = notify_logic.iso(now)
+        store.async_schedule_save()
+        owned = [c for c in store.cards.values() if c.owner_id in due_users]
+        changed = False
+        for card in notify_logic.expiry_due(owned, today, self.data.expiry_days_for, store.notify_log):
             prefs = store.get_prefs(card.owner_id)
             if not (prefs.expiry_notifications and prefs.notify_service):
                 continue
@@ -193,7 +242,7 @@ class ExpiryChecker:
         # §15.5 points_expiry: same window and switch, owner only.
         if self.data.feature_enabled(F_POINTS_EXPIRY):
             for card in notify_logic.points_expiry_due(
-                store.cards.values(), today, self.data.expiry_days_for, store.notify_log
+                owned, today, self.data.expiry_days_for, store.notify_log
             ):
                 prefs = store.get_prefs(card.owner_id)
                 if not (
@@ -210,15 +259,20 @@ class ExpiryChecker:
                     changed = True
         if changed:
             store.async_schedule_save()
-        # §15.5 low_balance: also checked daily, for safety.
-        await async_check_low_balance(self.hass, self.data, store.cards.values())
+        # §15.5 low_balance, §18.6: the daily check notifies only the users on time.
+        await async_check_low_balance(self.hass, self.data, store.cards.values(), due_users)
 
 
 async def async_check_low_balance(
-    hass: HomeAssistant, data: LoyaltyHubData, cards: Iterable[Card]
+    hass: HomeAssistant,
+    data: LoyaltyHubData,
+    cards: Iterable[Card],
+    only_users: set[str] | None = None,
 ) -> None:
     """§15.5: "Low balance" once per low period to every user who sees the voucher
-    (normal visibility) with a threshold set."""
+    (normal visibility) with a threshold set. §18.6: `only_users` = the daily check
+    notifies only those users (clearing a risen balance still applies to everyone);
+    None = right after an expense, everyone at once."""
     store = data.store
     vouchers = [c for c in cards if c.kind == notify_logic.KIND_VOUCHER]
     if not vouchers:
@@ -239,6 +293,8 @@ async def async_check_low_balance(
             store.notify_log.pop(key, None)
             changed = True
         for uid in decision.notify:
+            if only_users is not None and uid not in only_users:
+                continue
             prefs = store.get_prefs(uid)
             if not prefs.notify_service:
                 continue

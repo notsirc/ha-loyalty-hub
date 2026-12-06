@@ -11,9 +11,9 @@
           "default_country": "Land"
         },
         "data_description": {
-          "logo_dev_token": "Börjar med pk_. Du kan också lägga till den senare i alternativen.",
+          "logo_dev_token": "Börjar med pk_. Med en nyckel slår Logo.dev på sig själv. Du kan också lägga till den senare i alternativen.",
           "test_logo_dev_key": "Skickar en förfrågan till Logo.dev med den nya nyckeln; om den inte fungerar förblir formuläret öppet.",
-          "logo_providers": "Avmarkera alla för att bara tillåta uppladdade logotyper.",
+          "logo_providers": "Redan påslagna: butikens webbplats och logoapi.sh. När du lägger till ett kort skickar Home Assistant bara butikens webbadress (t.ex. coop.it) till dem för att hämta logotypen, aldrig dina koder. Vill du bara använda uppladdade logotyper, ta bort båda bockarna och lämna nyckeln tom.",
           "default_country": "Butikslista för användare som inte har valt ett eget land."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Användare kan välja upp till två egna länder i panelens inställningar.",
           "price_compare": "`{query}` ersätts med den sökta texten.",
-          "logo_providers": "Lämna tomt för att bara tillåta uppladdade logotyper.",
-          "logo_dev_token": "Lämna tomt för att behålla den sparade nyckeln. Börjar med pk_.",
+          "logo_providers": "Home Assistant skickar bara butikens webbadress (t.ex. coop.it) till dem, aldrig dina koder. Vill du bara använda uppladdade logotyper, ta bort båda bockarna och ta bort Logo.dev-nyckeln.",
+          "logo_dev_token": "Lämna tomt för att behålla den sparade nyckeln. Börjar med pk_. Med en nyckel slår Logo.dev på sig själv; ta bort nyckeln för att stänga av det.",
           "test_logo_dev_key": "Skickar en förfrågan till Logo.dev med den nya nyckeln; om den inte fungerar förblir formuläret öppet.",
           "logo_dev_token_clear": "Radera den sparade nyckeln.",
           "logo_max_files": "Uppladdningar och nedladdningar över gränsen avvisas (1-2000). Varje kort kan ha två filer (nuvarande och föregående logotyp).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (ingen nyckel)",
-        "logo_dev": "Logo.dev (kräver hushållets nyckel)",
         "website": "Butikens webbplats (favicon / ikon)"
       }
     },

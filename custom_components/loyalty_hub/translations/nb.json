@@ -11,9 +11,9 @@
           "default_country": "Land"
         },
         "data_description": {
-          "logo_dev_token": "Starter med pk_. Du kan også legge den til senere i alternativene.",
+          "logo_dev_token": "Begynner med pk_. Med en nøkkel slår Logo.dev seg på av seg selv. Du kan også legge den til senere i valgene.",
           "test_logo_dev_key": "Sender én forespørsel til Logo.dev med den nye nøkkelen; hvis den ikke virker, forblir skjemaet åpent.",
-          "logo_providers": "Fjern alle avkrysninger for å bare tillate opplastede logoer.",
+          "logo_providers": "Allerede slått på: butikkens nettside og logoapi.sh. Når du legger til et kort, sender Home Assistant dem bare adressen til butikkens nettside (f.eks. coop.it) for å hente logoen, aldri kodene dine. Vil du bare bruke opplastede logoer, fjern begge hakene og la nøkkelen stå tom.",
           "default_country": "Butikkliste for brukere som ikke har valgt sitt eget land."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Brukere kan velge opptil to egne land i innstillingene i panelet.",
           "price_compare": "`{query}` erstattes med teksten det søkes etter.",
-          "logo_providers": "La stå tomt for å bare tillate opplastede logoer.",
-          "logo_dev_token": "La stå tomt for å beholde den lagrede nøkkelen. Starter med pk_.",
+          "logo_providers": "Home Assistant sender dem bare adressen til butikkens nettside (f.eks. coop.it), aldri kodene dine. Vil du bare bruke opplastede logoer, fjern begge hakene og fjern Logo.dev-nøkkelen.",
+          "logo_dev_token": "La stå tomt for å beholde den lagrede nøkkelen. Begynner med pk_. Med en nøkkel slår Logo.dev seg på av seg selv; fjern nøkkelen for å slå det av.",
           "test_logo_dev_key": "Sender én forespørsel til Logo.dev med den nye nøkkelen; hvis den ikke virker, forblir skjemaet åpent.",
           "logo_dev_token_clear": "Slett den lagrede nøkkelen.",
           "logo_max_files": "Opplastinger og nedlastinger over grensen avvises (1-2000). Hvert kort kan ha to filer (nåværende og forrige logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (ingen nøkkel)",
-        "logo_dev": "Logo.dev (krever husstandens nøkkel)",
         "website": "Butikkens nettside (favicon / ikon)"
       }
     },

@@ -11,9 +11,9 @@
           "default_country": "Ország"
         },
         "data_description": {
-          "logo_dev_token": "pk_ kezdetű. Később a beállításokban is megadhatod.",
+          "logo_dev_token": "pk_ előtaggal kezdődik. Kulccsal a Logo.dev magától bekapcsol. Később az opciókban is hozzáadhatod.",
           "test_logo_dev_key": "Egy kérést küld a Logo.dev-nek az új kulccsal; ha nem működik, az űrlap nyitva marad.",
-          "logo_providers": "Ha mindet kikapcsolod, csak a feltöltött logók engedélyezettek.",
+          "logo_providers": "Már bekapcsolva: az üzlet weboldala és a logoapi.sh. Kártya hozzáadásakor a Home Assistant csak az üzlet weboldalának címét (pl. coop.it) küldi el nekik a logó letöltéséhez, a kódjaidat soha. Ha csak feltöltött logókat szeretnél használni, vedd ki mindkét pipát, és hagyd üresen a kulcsot.",
           "default_country": "Üzletlista azoknak a felhasználóknak, akik nem választottak saját országot."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "A felhasználók a panel beállításaiban legfeljebb két saját országot választhatnak.",
           "price_compare": "A `{query}` helyére a keresett szöveg kerül.",
-          "logo_providers": "Hagyd üresen, ha csak a feltöltött logókat engedélyezed.",
-          "logo_dev_token": "Hagyd üresen a mentett kulcs megtartásához. pk_ kezdetű.",
+          "logo_providers": "A Home Assistant csak az üzlet weboldalának címét (pl. coop.it) küldi el nekik, a kódjaidat soha. Ha csak feltöltött logókat szeretnél használni, vedd ki mindkét pipát, és töröld a Logo.dev kulcsot.",
+          "logo_dev_token": "Hagyd üresen a mentett kulcs megtartásához. pk_ előtaggal kezdődik. Kulccsal a Logo.dev magától bekapcsol; kikapcsolásához töröld a kulcsot.",
           "test_logo_dev_key": "Egy kérést küld a Logo.dev-nek az új kulccsal; ha nem működik, az űrlap nyitva marad.",
           "logo_dev_token_clear": "Törli a mentett kulcsot.",
           "logo_max_files": "Az e korlát feletti feltöltések és letöltések elutasításra kerülnek (1-2000). Minden kártya két fájlt tarthat meg (jelenlegi és előző logó).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (kulcs nélkül)",
-        "logo_dev": "Logo.dev (a háztartás kulcsa kell hozzá)",
         "website": "Az üzlet weboldala (favicon / ikon)"
       }
     },

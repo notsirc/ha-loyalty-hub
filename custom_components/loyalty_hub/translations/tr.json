@@ -11,9 +11,9 @@
           "default_country": "Ülke"
         },
         "data_description": {
-          "logo_dev_token": "pk_ ile başlar. Daha sonra seçeneklerden de ekleyebilirsin.",
+          "logo_dev_token": "pk_ ile başlar. Anahtarla Logo.dev kendiliğinden açılır. Daha sonra seçeneklerden de ekleyebilirsin.",
           "test_logo_dev_key": "Yeni anahtarla Logo.dev'e bir istek gönderir; çalışmazsa form açık kalır.",
-          "logo_providers": "Yalnızca yüklenen logolara izin vermek için tümünün işaretini kaldır.",
+          "logo_providers": "Zaten açık: mağazanın web sitesi ve logoapi.sh. Kart eklediğinde Home Assistant, logoyu indirmek için onlara yalnızca mağazanın web sitesi adresini (ör. coop.it) gönderir, kodlarını asla. Yalnızca yüklenen logoları kullanmak için ikisinin de işaretini kaldır ve anahtarı boş bırak.",
           "default_country": "Kendi ülkesini seçmemiş kullanıcılar için mağaza listesi."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Kullanıcılar panel ayarlarında en fazla iki ülke seçebilir.",
           "price_compare": "`{query}` aranan metinle değiştirilir.",
-          "logo_providers": "Yalnızca yüklenen logolara izin vermek için boş bırak.",
-          "logo_dev_token": "Kayıtlı anahtarı korumak için boş bırak. pk_ ile başlar.",
+          "logo_providers": "Home Assistant onlara yalnızca mağazanın web sitesi adresini (ör. coop.it) gönderir, kodlarını asla. Yalnızca yüklenen logoları kullanmak için ikisinin de işaretini kaldır ve Logo.dev anahtarını sil.",
+          "logo_dev_token": "Kayıtlı anahtarı korumak için boş bırak. pk_ ile başlar. Anahtarla Logo.dev kendiliğinden açılır; kapatmak için anahtarı sil.",
           "test_logo_dev_key": "Yeni anahtarla Logo.dev'e bir istek gönderir; çalışmazsa form açık kalır.",
           "logo_dev_token_clear": "Kayıtlı anahtarı siler.",
           "logo_max_files": "Bu sınırın üzerindeki yüklemeler ve indirmeler reddedilir (1-2000). Her kart iki dosya tutabilir (mevcut ve önceki logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (anahtarsız)",
-        "logo_dev": "Logo.dev (ev halkının anahtarı gerekir)",
         "website": "Mağaza web sitesi (favicon / simge)"
       }
     },

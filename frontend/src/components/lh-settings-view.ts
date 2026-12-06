@@ -12,7 +12,7 @@ import type {
   Card, DefaultShare, FeatureId, HaUser, HomeAssistant, ImportFormat, ImportResult, IoFormat, ListOrder, LogoDevState,
   LogoRefreshProgress, LoyaltySettings, PriceCompareSite, UserPrefs,
 } from "../types";
-import { AUTO_USED_SECONDS, COUNTRY_OTHER, MAX_EXPIRY_DAYS, MAX_USER_COUNTRIES, USER_FEATURE_IDS, expiryDays } from "../types";
+import { AUTO_USED_SECONDS, COUNTRY_OTHER, DEFAULT_REMINDER_TIME, MAX_EXPIRY_DAYS, MAX_USER_COUNTRIES, USER_FEATURE_IDS, expiryDays } from "../types";
 import { base64ToBlob, defineElement, downloadBlob, fileToBase64, fireEvent, todayIso } from "../util";
 import "./lh-admin-section";
 import { FEATURE_LABELS, featureErrorText } from "./lh-features-section";
@@ -529,7 +529,26 @@ export class LhSettingsView extends LitElement {
         ${this._thresholdError ? html`<span class="error-text">${t("low_balance_invalid")}</span>` : nothing}
         <span class="hint">${t("low_balance_hint")}</span>
       </div>
+    </div>
+    <div class="sub">
+      <h3 id="remt-title">${t("pref_reminder_time")}</h3>
+      <div class="field days ${noPhone ? "disabled-group" : ""}">
+        <input id="remt" type="time" step="60" required ?disabled=${noPhone} aria-labelledby="remt-title"
+          .value=${p.reminder_time ?? DEFAULT_REMINDER_TIME}
+          @change=${(e: Event) => this._saveReminderTime(e.target as HTMLInputElement)} />
+      </div>
+      <span class="hint">${t("pref_reminder_time_hint")}</span>
     </div>`;
+  }
+
+  /** §18.6: "HH:MM" (the browser may add seconds); an empty / invalid value goes back. */
+  private _saveReminderTime(input: HTMLInputElement) {
+    const v = input.value.slice(0, 5);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) {
+      input.value = this._prefs?.reminder_time ?? DEFAULT_REMINDER_TIME;
+      return;
+    }
+    if (v !== (this._prefs?.reminder_time ?? DEFAULT_REMINDER_TIME)) this._save({ reminder_time: v });
   }
 
   private _renderNearby() {

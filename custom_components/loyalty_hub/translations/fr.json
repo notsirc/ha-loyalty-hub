@@ -11,9 +11,9 @@
           "default_country": "Pays"
         },
         "data_description": {
-          "logo_dev_token": "Commence par pk_. Vous pourrez aussi l'ajouter plus tard dans les options.",
+          "logo_dev_token": "Commence par pk_. Avec une clé, Logo.dev s'active tout seul. Vous pouvez aussi l'ajouter plus tard dans les options.",
           "test_logo_dev_key": "Envoie une requête à Logo.dev avec la nouvelle clé ; si elle ne fonctionne pas, le formulaire reste ouvert.",
-          "logo_providers": "Décochez tout pour n'autoriser que les logos importés.",
+          "logo_providers": "Déjà activés : le site du magasin et logoapi.sh. Quand vous ajoutez une carte, Home Assistant leur envoie uniquement l'adresse du site du magasin (par ex. coop.it) pour télécharger le logo, jamais vos codes. Pour n'utiliser que des logos importés, décochez les deux cases et laissez la clé vide.",
           "default_country": "Liste des magasins pour les utilisateurs qui n'ont pas choisi leur propre pays."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Chaque utilisateur peut choisir jusqu'à deux pays dans les paramètres du panneau.",
           "price_compare": "`{query}` est remplacé par le texte recherché.",
-          "logo_providers": "Laissez vide pour n'autoriser que les logos importés.",
-          "logo_dev_token": "Laissez vide pour garder la clé enregistrée. Commence par pk_.",
+          "logo_providers": "Home Assistant leur envoie uniquement l'adresse du site du magasin (par ex. coop.it), jamais vos codes. Pour n'utiliser que des logos importés, décochez les deux cases et supprimez la clé Logo.dev.",
+          "logo_dev_token": "Laissez vide pour garder la clé enregistrée. Commence par pk_. Avec une clé, Logo.dev s'active tout seul ; supprimez la clé pour le désactiver.",
           "test_logo_dev_key": "Envoie une requête à Logo.dev avec la nouvelle clé ; si elle ne fonctionne pas, le formulaire reste ouvert.",
           "logo_dev_token_clear": "Supprime la clé enregistrée.",
           "logo_max_files": "Les imports et téléchargements au-delà de cette limite sont refusés (1-2000). Chaque carte peut garder deux fichiers (logo actuel et précédent).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (sans clé)",
-        "logo_dev": "Logo.dev (nécessite la clé du foyer)",
         "website": "Site du magasin (favicon / icône)"
       }
     },

@@ -2,7 +2,7 @@
 // <loyalty-hub-card-impl> receives `config` and `hass` from <loyalty-hub-card>.
 import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
-import { ChangeBatcher, errorMessage, getPrefs, listCards, markUsed, setPrefs, subscribeChanges } from "./api";
+import { ChangeBatcher, errorMessage, getNearby, getPrefs, listCards, markUsed, setPrefs, subscribeChanges } from "./api";
 import { FORMAT_LABELS } from "./barcode";
 import { dropOtherUsersLogos } from "./logo";
 import { ensureLanguage, getLanguage, languageReady, makeT } from "./i18n";
@@ -113,6 +113,8 @@ export class LoyaltyHubCard extends LitElement {
   /** §15.3: key of the group of the opened card (its tabs are shown in the dialog). */
   @state() private _openGroup: string | null = null;
   @state() private _prefs: UserPrefs | null = null;
+  /** §18.4: saved shops near the user (server, from HA's position). */
+  @state() private _nearIds: ReadonlySet<string> = new Set();
   @state() private _busy = false;
   @state() private _cashier = false;
   @state() private _toast = "";
@@ -283,7 +285,8 @@ export class LoyaltyHubCard extends LitElement {
     if (this._unsub || this._subscribing || !this.hass || !this.isConnected) return;
     this._subscribing = true;
     try {
-      const unsub = await subscribeChanges(this.hass, (ids) => this._batcher.push(ids));
+      const unsub = await subscribeChanges(this.hass, (ids) => this._batcher.push(ids), undefined, undefined,
+        { onNearby: () => this._loadNearby() });
       if (this.isConnected) this._unsub = unsub;
       else await unsub();
     } catch {
@@ -302,6 +305,7 @@ export class LoyaltyHubCard extends LitElement {
   private async _load() {
     // §15.3/§17.2: the user's group view, order and personal options (prefs), best effort.
     getPrefs(this.hass).then((p) => { this._prefs = p; }, () => undefined);
+    this._loadNearby();
     try {
       this._setCards(await listCards(this.hass));
       dropOtherUsersLogos(this.hass.user?.id).catch(() => undefined);
@@ -360,11 +364,24 @@ export class LoyaltyHubCard extends LitElement {
     writeMode(this.hass?.user?.id, mode);
   }
 
-  /** "Near" for the card: linked to a zone the user's person is in (no browser position). */
+  /**
+   * "Near" for the card (no browser position): linked to a zone the user's person is in, or
+   * §18.4 a saved shop near the user (server `nearby`), unless "nearby" is off in the prefs.
+   */
   private _isNear(): (c: Card) => boolean {
     if (!this.hass) return () => false;
     const zones = currentUserZones(this.hass);
-    return (c) => (c.zones ?? []).some((z) => zones.has(z));
+    const near = this._prefs?.nearby === false ? new Set<string>() : this._nearIds;
+    return (c) => near.has(c.id) || (c.zones ?? []).some((z) => zones.has(z));
+  }
+
+  private async _loadNearby() {
+    if (!this.hass) return;
+    try {
+      this._nearIds = new Set(await getNearby(this.hass));
+    } catch {
+      /* older backend: zones only */
+    }
   }
 
   /** Cards passing the card mode, never admin_view (§11.1). */

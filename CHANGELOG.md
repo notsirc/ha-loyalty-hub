@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 (beta)
+
+- **"I'm here"**: a button under the barcode saves the shop you are in; saved shops are listed there and can be removed. The position comes from your own phone (Home Assistant app); if the last one is old or not precise, the phone is asked for a single update (up to 25 seconds). In a browser over HTTPS the browser's position works too.
+- **Saved shops everywhere**: they now count for the Lovelace card ("near you") and for the notification when you walk in, like the Home Assistant zones: same switch, at most once every 4 hours per card, within 250 m. New event `loyalty_hub_place_entered` for automations.
+- **Low battery use**: "High accuracy mode" of the app is not needed. Needed on Android: location "Allow all the time", sensors "Background location" (with "Location sent" set to "Exact") and "Single accurate location". If something is missing, a window tells you what to change.
+- **Reminder time**: everyone chooses when the daily reminders arrive (expiry, points expiry, low voucher balance; default 9:00). The low balance alert right after an expense is still immediate.
+- **Logo services**: on a new installation the shop's website and logoapi.sh are on (before, only Logo.dev was, which finds nothing without a key). Logo.dev no longer has a tick: it turns on by itself when you save a key and off when you remove it.
+- The notification phone is chosen automatically also when you have a watch with the app that does not send its location.
+- Clearer words: "Zones" are now "Shops on the map".
+- **Not tested yet on real phones**: the notification when entering a saved shop, the reminder time, the position on iPhone. Please report how it goes in the [issues](https://github.com/notsirc/ha-loyalty-hub/issues).
+- Upgrading from 0.8.0: cards and settings are kept. Your choices for the shop's website and logoapi.sh stay as they are; if you had a Logo.dev key saved but Logo.dev unticked, it turns on again (remove the key to keep it off).
+- Translations of the new texts in 17 languages.
+
 ## 0.8.0 (beta)
 
 - **Logo search**: one "Search for the logo" button looks on every source at once (Logo.dev, the shop website, logoapi.sh, also on the `.com` version of the website) and shows all the logos found, duplicates hidden. It now works on a new card too, before saving (it did nothing before). A personal setting brings back the three separate buttons.

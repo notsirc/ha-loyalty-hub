@@ -49,6 +49,10 @@ DEFAULT_BALANCE_CORNER = "bottom_right"
 BALANCE_SIZES = ("off", "s", "m", "l")
 DEFAULT_BALANCE_SIZE = "s"
 
+# §18.6
+DEFAULT_REMINDER_TIME = "09:00"
+_REMINDER_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
 # §11.5: store locations (no timestamp, no user).
 MAX_LOCATIONS = 20
 LOCATION_MERGE_METERS = 100.0
@@ -169,6 +173,8 @@ PREFS_EDITABLE: frozenset[str] = frozenset(
         "auto_used",
         "auto_used_seconds",
         "logo_search_unified",
+        # §18.6
+        "reminder_time",
     }
 )
 
@@ -484,6 +490,8 @@ class UserPrefs:
     auto_used: bool = True
     auto_used_seconds: int = DEFAULT_AUTO_USED_SECONDS
     logo_search_unified: bool = True
+    # §18.6: local time "HH:MM" of the daily reminders (expiry, points, low balance).
+    reminder_time: str = DEFAULT_REMINDER_TIME
     # Server-only: True once the user (or the panel, §17.6) set notify_service.
     notify_chosen: bool = False
 
@@ -551,6 +559,9 @@ class UserPrefs:
             ),
             logo_search_unified=data.get("logo_search_unified", True) is not False,
             notify_chosen=data.get("notify_chosen") is True,
+            reminder_time=_lenient(
+                DEFAULT_REMINDER_TIME, _v_reminder_time, data.get("reminder_time", "09:00")
+            ),
         )
 
 
@@ -1164,7 +1175,22 @@ def update_prefs(prefs: UserPrefs, changes: Any) -> UserPrefs:
         prefs.expiry_warning_days = _v_expiry_days(changes["expiry_warning_days"])
     if "auto_used_seconds" in changes:
         prefs.auto_used_seconds = _v_auto_seconds(changes["auto_used_seconds"])
+    if "reminder_time" in changes:
+        prefs.reminder_time = _v_reminder_time(changes["reminder_time"])
     return prefs
+
+
+def _v_reminder_time(value: Any) -> str:
+    """§18.6: "HH:MM", 24 h, any minute."""
+    if not isinstance(value, str) or not _REMINDER_TIME_RE.match(value):
+        raise _err("reminder_time must be HH:MM (00:00-23:59)")
+    return value
+
+
+def reminder_minutes(value: str) -> int:
+    """Minutes after midnight of a validated "HH:MM"."""
+    hours, minutes = value.split(":")
+    return int(hours) * 60 + int(minutes)
 
 
 def _v_expiry_days(value: Any) -> int:

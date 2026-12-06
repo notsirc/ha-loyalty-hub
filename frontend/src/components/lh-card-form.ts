@@ -674,6 +674,7 @@ export class LhCardForm extends LitElement {
                   ${z.name}</label>`)}
                 ${this._zones.length ? nothing : html`<span class="hint">${t("no_zones")}</span>`}
               </div>
+              ${this._zones.length ? html`<span class="hint">${t("zones_help")}</span>` : nothing}
             </div>
           </div>
         </details>

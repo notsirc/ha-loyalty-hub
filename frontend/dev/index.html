@@ -110,7 +110,9 @@
       cashier_high_contrast: false,
       // §17.2
       find_by_code: true, expiry_warning_days: 7, auto_used: true, auto_used_seconds: 4, logo_search_unified: true,
-      notify_chosen: false };
+      notify_chosen: false,
+      // §18.6
+      reminder_time: "09:00" };
     // §15.5 mock options: ?features=all or ?features=nfc,low_balance,... (default: all off, as a new installation).
     const FEATURE_IDS = ["nfc", "shopping_list", "unused_reminder", "points_history", "points_expiry"];
     const featArg = qs.get("features") ?? "";
@@ -125,6 +127,8 @@
     // §12 mock trash: "Vecchia tessera" is Alice's (pending admin request with ?request=1);
     // "Tessera di Bob" is visible only with ?admin=1. `emit` pushes subscribe events to panel and card.
     const subs = [];
+    const haPos0 = qs.get("hapos") ?? "none";
+    const nearIds = new Set((qs.get("near") ?? "").split(",").filter(Boolean));
     const emit = (ev) => setTimeout(() => subs.forEach((cb) => cb(ev)), 50);
     const day = 86400000;
     const trashEntry = (c, extra = {}) => ({ card: c, deleted_at: new Date().toISOString(), purge_at: null, request: null,
@@ -151,7 +155,7 @@
     let cacheDays = null;
     // Card "a1" has a previous logo to show "Back to the previous logo".
     logosPrev.a1 = logos.d4;
-    const logoDevState = qs.has("logooff") ? "disabled" : qs.has("nokey") ? "no_key" : "ready";
+    const logoDevState = qs.has("nokey") ? "no_key" : "ready";
     const saveLogo = (c, src, source) => { if (c.logo && logos[c.id]) { logosPrev[c.id] = logos[c.id]; c.logo_previous = c.logo; }
       logos[c.id] = src; c.logo = { ...logoMeta(Date.now()), source }; emit({ event: "changed", card_ids: [c.id] }); };
     const handlers = {
@@ -160,10 +164,24 @@
         if (c.last_used && Date.now() - Date.parse(c.last_used) < 600000) return { card: c };
         const d = new Date(); c.use_count++; c.usage[((d.getDay() + 6) % 7) * 6 + Math.floor(d.getHours() / 4)]++;
         c.last_used = d.toISOString(); return { card: c }; },
-      "loyalty_hub/cards/add_location": (m) => { const c = find(m);
+      // §18.2: without coordinates the mock "HA position" (?hapos=ok|old|imprecise|none, default none) is used.
+      // ?phone=0 = no phone; ?answer=ok = the phone answers the request (after 2 s) with a usable position.
+      "loyalty_hub/cards/add_location": async (m) => { const c = find(m); console.log("add_location", JSON.stringify(m));
+        let haPos = haPos0;
+        if (m.request) { await new Promise((r) => setTimeout(r, 2000)); haPos = qs.get("answer") ?? haPos; }
+        const info = { has_phone: qs.get("phone") !== "0", ha_position: haPos, ha_age_min: haPos === "none" ? null : haPos === "ok" ? 1 : haPos === "old" ? 2000 : 2 };
+        let lat = m.latitude, lon = m.longitude, source = "browser";
+        if (lat === undefined) {
+          if (haPos !== "ok") return { card: null, added: false, source: null, ...info };
+          lat = 45.4642 + Math.random() / 100; lon = 9.19; source = "ha";
+        }
         if (c.locations.length >= 20) throw { code: "limit_reached", message: "max 20 locations" };
-        c.locations.push({ id: Math.random().toString(16).slice(2), lat: +m.latitude.toFixed(5), lon: +m.longitude.toFixed(5) });
-        return { card: c }; },
+        const added = !c.locations.some((l) => Math.abs(l.lat - lat) < 0.0009 && Math.abs(l.lon - lon) < 0.0009);
+        if (added) c.locations.push({ id: Math.random().toString(16).slice(2), lat: +lat.toFixed(5), lon: +lon.toFixed(5) });
+        if (!nearIds.has(c.id)) { nearIds.add(c.id); emit({ event: "nearby" }); }
+        return { card: c, added, source, ...info }; },
+      // §18.4: ids of the cards near the user (?near=a1,b2).
+      "loyalty_hub/nearby": () => ({ card_ids: [...nearIds] }),
       "loyalty_hub/cards/remove_location": (m) => { const c = find(m);
         c.locations = c.locations.filter((l) => l.id !== m.location_id); return { card: c }; },
       "loyalty_hub/voucher/adjust_balance": (m) => { const c = find(m); const amount = Math.round((m.new_balance - (c.balance ?? 0)) * 100) / 100;
@@ -235,7 +253,7 @@
         emit({ event: "trash_changed" }); return { item: trashItem(e) }; },
       "auth/sign_path": (m) => { const id = /logo\/([^?]+)/.exec(m.path)[1]; const prev = m.path.includes("prev=1");
         const src = prev ? logosPrev[id] : logos[id]; if (!src) throw { code: "not_found" }; return { path: src }; },
-      // §14 mock options: ?nokey=1 (Logo.dev without key), ?logooff=1 (Logo.dev disabled in the options).
+      // §14 mock options: ?nokey=1 (Logo.dev without key).
       "loyalty_hub/logo/providers": () => ({ providers: logoDevState === "ready" ? ["logo_dev", "logoapi", "website"] : ["logoapi", "website"],
         logo_dev: logoDevState }),
       "loyalty_hub/logo/upload": (m) => { const c = find(m); saveLogo(c, "data:image/webp;base64," + m.data_base64, "upload");
@@ -278,7 +296,9 @@
       "loyalty_hub/zones": () => ({ zones: [{ entity_id: "zone.super_rossi", name: "Super Rossi" }] }),
       // §17.6: ?phones=0 (none), ?phones=2 (two own phones); default one own phone + one of Bob.
       "loyalty_hub/notify_services": () => ({ services: ["mobile_app_phone", "mobile_app_phone_2", "mobile_app_bob"],
-        own: qs.get("phones") === "0" ? [] : qs.get("phones") === "2" ? ["mobile_app_phone", "mobile_app_phone_2"] : ["mobile_app_phone"] }),
+        own: qs.get("phones") === "0" ? [] : qs.get("phones") === "2" ? ["mobile_app_phone", "mobile_app_phone_2"] : ["mobile_app_phone"],
+        // ?phones=2 = phone + silent watch: the phone is suggested (?phones=2&suggest=0 = two real phones).
+        suggested: qs.get("phones") === "0" || qs.get("suggest") === "0" ? null : "mobile_app_phone" }),
       "loyalty_hub/prefs/get": () => ({ prefs }),
       "loyalty_hub/prefs/set": (m) => { console.log("prefs/set", JSON.stringify(m.prefs));
         if ("notify_chosen" in m.prefs) throw { code: "invalid_format", message: "notify_chosen is server-only" };

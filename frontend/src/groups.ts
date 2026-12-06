@@ -162,12 +162,14 @@ const lastTab = (userId: string | undefined, groupKey: string) => readLastTabs()
  */
 export function pickTab(
   group: CardGroup,
-  opts: { userId?: string; position?: Position | null; hass?: HomeAssistant; now?: Date } = {},
+  opts: {
+    userId?: string; position?: Position | null; hass?: HomeAssistant; now?: Date; nearIds?: ReadonlySet<string> | null;
+  } = {},
 ): Card {
   const cards = group.cards;
   if (cards.length === 1 || group.mode === "manual") return cards[0];
-  if (opts.position) {
-    const near = cards.filter((c) => isNearby(c, opts.position, opts.hass));
+  if (opts.position || opts.nearIds?.size) {
+    const near = cards.filter((c) => isNearby(c, opts.position, opts.hass, opts.nearIds));
     if (near.length === 1) return near[0];
   }
   const best = (score: (c: Card) => number): Card | null => {

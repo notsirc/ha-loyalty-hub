@@ -67,6 +67,8 @@ export class LhListView extends LitElement {
   @property() language = "en";
   /** §11.5: browser position (never sent to the server), null = unknown. */
   @property({ attribute: false }) position: Position | null = null;
+  /** §18.4: cards whose saved shop is near the user (server, from HA's position). */
+  @property({ attribute: false }) nearIds: ReadonlySet<string> | null = null;
   /** §15.3 / §15.5: user prefs (groups, manual order, low balance threshold, features off). */
   @property({ attribute: false }) prefs: UserPrefs | null = null;
   /** §15.4: show only these cards (inbox banner), null = all. */
@@ -209,7 +211,7 @@ export class LhListView extends LitElement {
   /** Card the tile opens on: the matching one while filtering, otherwise the automatic tab (§15.3). */
   private _openId(e: Entry): string {
     if (e.open) return e.open.id;
-    return pickTab(e.group, { userId: this.hass?.user?.id, position: this.position, hass: this.hass }).id;
+    return pickTab(e.group, { userId: this.hass?.user?.id, position: this.position, hass: this.hass, nearIds: this.nearIds }).id;
   }
 
   private _matches(c: Card): boolean {
@@ -244,7 +246,7 @@ export class LhListView extends LitElement {
     const t = this.t;
     if (this._filtering) return this._renderGrid(active);
     const pos = this.position;
-    const { near, favs, rest } = sections(active, (c) => !!pos && isNearby(c, pos, this.hass));
+    const { near, favs, rest } = sections(active, (c) => isNearby(c, pos, this.hass, this.nearIds));
     return html`
       ${near.length ? html`<h2 class="sect"><ha-icon icon="mdi:map-marker-radius"></ha-icon>${t("section_nearby")}</h2>
         ${this._renderGrid(near)}` : nothing}

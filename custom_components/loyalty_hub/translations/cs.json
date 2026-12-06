@@ -11,9 +11,9 @@
           "default_country": "Země"
         },
         "data_description": {
-          "logo_dev_token": "Začíná na pk_. Můžeš ho přidat i později v možnostech.",
+          "logo_dev_token": "Začíná na pk_. S klíčem se Logo.dev zapne samo. Můžete ho přidat i později v možnostech.",
           "test_logo_dev_key": "Odešle s novým klíčem jeden požadavek na Logo.dev; pokud nefunguje, formulář zůstane otevřený.",
-          "logo_providers": "Zruš zaškrtnutí všech, pokud chceš povolit jen nahraná loga.",
+          "logo_providers": "Už zapnuto: web obchodu a logoapi.sh. Když přidáte kartu, Home Assistant jim pošle jen adresu webu obchodu (např. coop.it), aby stáhl logo, nikdy vaše kódy. Chcete-li používat jen nahraná loga, odškrtněte obě možnosti a nechte klíč prázdný.",
           "default_country": "Seznam obchodů pro uživatele, kteří si nezvolili vlastní zemi."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Uživatelé si v nastavení panelu mohou zvolit až dvě vlastní země.",
           "price_compare": "`{query}` se nahradí hledaným textem.",
-          "logo_providers": "Nech prázdné, pokud chceš povolit jen nahraná loga.",
-          "logo_dev_token": "Nech prázdné, pokud chceš ponechat uložený klíč. Začíná na pk_.",
+          "logo_providers": "Home Assistant jim pošle jen adresu webu obchodu (např. coop.it), nikdy vaše kódy. Chcete-li používat jen nahraná loga, odškrtněte obě možnosti a odstraňte klíč Logo.dev.",
+          "logo_dev_token": "Nechte prázdné, aby se zachoval uložený klíč. Začíná na pk_. S klíčem se Logo.dev zapne samo; chcete-li ho vypnout, klíč odstraňte.",
           "test_logo_dev_key": "Odešle s novým klíčem jeden požadavek na Logo.dev; pokud nefunguje, formulář zůstane otevřený.",
           "logo_dev_token_clear": "Smazat uložený klíč.",
           "logo_max_files": "Nahrávání a stahování nad tento limit se odmítne (1-2000). Každá karta může mít dva soubory (aktuální a předchozí logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (bez klíče)",
-        "logo_dev": "Logo.dev (vyžaduje klíč domácnosti)",
         "website": "Web obchodu (favicon / ikona)"
       }
     },

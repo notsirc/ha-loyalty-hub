@@ -65,6 +65,17 @@ export type BalanceSize = "off" | "s" | "m" | "l";
 /** §11.5: a shop position saved with "I'm in this shop now" (no timestamp, no user). */
 export interface CardLocation { id: string; lat: number; lon: number }
 
+/** §18.2: `cards/add_location` answer. `card: null` = no usable HA position (use the browser). */
+export interface AddLocationResult {
+  card: Card | null;
+  added: boolean;
+  source: "ha" | "browser" | null;
+  ha_position: "ok" | "old" | "imprecise" | "none" | "zone_only";
+  ha_age_min: number | null;
+  /** The user has a Companion app with a location tracker. */
+  has_phone?: boolean;
+}
+
 export type LogoFit = "contain" | "cover";
 export type LogoProvider = "logoapi" | "logo_dev" | "website";
 /** §14.2: "auto" = Logo.dev (if ready) → shop website → logoapi.sh, first that works. */
@@ -153,6 +164,8 @@ export interface UserPrefs {
   auto_used?: boolean;
   auto_used_seconds?: number;
   logo_search_unified?: boolean;
+  /** §18.6: local time "HH:MM" of the daily reminders (expiry, points, low balance); default "09:00". */
+  reminder_time?: string;
   /** Server-only: true once notify_service was set (by hand or automatically, §17.6). */
   notify_chosen?: boolean;
 }
@@ -160,6 +173,8 @@ export interface UserPrefs {
 /** §17.2: allowed "auto used" delays (seconds). */
 export const AUTO_USED_SECONDS = [2, 4, 8, 15, 30] as const;
 export const MAX_EXPIRY_DAYS = 60;
+/** §18.6: default time of the daily reminders. */
+export const DEFAULT_REMINDER_TIME = "09:00";
 /** §17.2: personal expiry window (default 7). */
 export const expiryDays = (prefs: UserPrefs | null | undefined) => prefs?.expiry_warning_days ?? 7;
 /** §17.2: "auto used" delay in ms, or null when switched off. */
@@ -217,8 +232,8 @@ export interface LoyaltySettings {
   /** §15.5: admin feature switches (missing = off). */
   features?: Partial<Features>;
 }
-/** §14.1: "disabled" = provider turned off in the integration options. */
-export type LogoDevState = "ready" | "no_key" | "disabled";
+/** §19: Logo.dev is on exactly when the key is set. */
+export type LogoDevState = "ready" | "no_key";
 export const LOGO_DEV_URL = "https://www.logo.dev/";
 export const LOGO_CACHE_MAX_DAYS = 365;
 
@@ -282,7 +297,8 @@ export type ChangeEvent =
   | ({ event: "logo_refresh" } & LogoRefreshProgress)
   | { event: "inbox_changed" }
   | { event: "settings_changed" }
-  | { event: "nfc_linked"; card_id: string };
+  | { event: "nfc_linked"; card_id: string }
+  | { event: "nearby" };
 
 /** §12.4: result of cards/get. */
 export interface CardsGetResult { cards: Card[]; missing: string[] }

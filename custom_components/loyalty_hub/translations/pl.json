@@ -11,9 +11,9 @@
           "default_country": "Kraj"
         },
         "data_description": {
-          "logo_dev_token": "Zaczyna się od pk_. Możesz go też dodać później w opcjach.",
+          "logo_dev_token": "Zaczyna się od pk_. Z kluczem Logo.dev włącza się samo. Możesz też dodać go później w opcjach.",
           "test_logo_dev_key": "Wysyła jedno zapytanie do Logo.dev z nowym kluczem; jeśli nie działa, formularz pozostaje otwarty.",
-          "logo_providers": "Odznacz wszystko, aby zezwolić tylko na przesłane logo.",
+          "logo_providers": "Już włączone: strona sklepu i logoapi.sh. Gdy dodajesz kartę, Home Assistant wysyła im tylko adres strony sklepu (np. coop.it), aby pobrać logo, nigdy twoje kody. Aby używać tylko wgranych logo, odznacz obie opcje i zostaw klucz pusty.",
           "default_country": "Lista sklepów dla użytkowników, którzy nie wybrali własnego kraju."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Użytkownicy mogą wybrać maksymalnie dwa własne kraje w ustawieniach panelu.",
           "price_compare": "`{query}` jest zastępowane wyszukiwanym tekstem.",
-          "logo_providers": "Pozostaw puste, aby zezwolić tylko na przesłane logo.",
-          "logo_dev_token": "Pozostaw puste, aby zachować zapisany klucz. Zaczyna się od pk_.",
+          "logo_providers": "Home Assistant wysyła im tylko adres strony sklepu (np. coop.it), nigdy twoje kody. Aby używać tylko wgranych logo, odznacz obie opcje i usuń klucz Logo.dev.",
+          "logo_dev_token": "Zostaw puste, aby zachować zapisany klucz. Zaczyna się od pk_. Z kluczem Logo.dev włącza się samo; aby je wyłączyć, usuń klucz.",
           "test_logo_dev_key": "Wysyła jedno zapytanie do Logo.dev z nowym kluczem; jeśli nie działa, formularz pozostaje otwarty.",
           "logo_dev_token_clear": "Usuń zapisany klucz.",
           "logo_max_files": "Przesyłanie i pobieranie ponad ten limit jest odrzucane (1-2000). Każda karta może mieć dwa pliki (bieżące i poprzednie logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (bez klucza)",
-        "logo_dev": "Logo.dev (wymaga klucza domu)",
         "website": "Strona sklepu (favicon / ikona)"
       }
     },

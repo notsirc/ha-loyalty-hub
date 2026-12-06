@@ -12,7 +12,7 @@ import "./lh-features-section";
 const DEFAULT_CACHE_DAYS = 30;
 
 const STATE_KEYS: Record<LogoDevState, I18nKey> = {
-  ready: "logodev_state_ready", no_key: "logodev_state_no_key", disabled: "logodev_state_disabled",
+  ready: "logodev_state_ready", no_key: "logodev_state_no_key",
 };
 const TEST_KEYS: Record<LogoKeyTestResult, I18nKey> = {
   ok: "logodev_test_ok", rejected: "logodev_test_rejected", rate_limited: "logodev_test_rate_limited",
@@ -131,7 +131,6 @@ export class LhAdminSection extends LitElement {
     return html`
       <h3>${t("logodev_title")}</h3>
       <p>${t(STATE_KEYS[state])}</p>
-      ${state === "disabled" ? html`<p class="hint">${t("logodev_disabled_admin")}</p>` : nothing}
       <button class="btn" ?disabled=${this._testing} @click=${this._testKey}>
         <ha-icon icon="mdi:key-chain-variant"></ha-icon>${this._testing ? t("logodev_testing") : t("logodev_test")}</button>
       ${test ? html`<p class="result ${test === "ok" ? "ok" : "error-text"}" role="status">${t(TEST_KEYS[test])}</p>`

@@ -11,9 +11,9 @@
           "default_country": "Maa"
         },
         "data_description": {
-          "logo_dev_token": "Alkaa pk_. Voit lisätä sen myös myöhemmin asetuksista.",
+          "logo_dev_token": "Alkaa merkeillä pk_. Avaimella Logo.dev kytkeytyy päälle itse. Voit lisätä sen myös myöhemmin asetuksissa.",
           "test_logo_dev_key": "Lähettää Logo.deville yhden pyynnön uudella avaimella; jos avain ei toimi, lomake pysyy auki.",
-          "logo_providers": "Poista kaikki valinnat, jos haluat sallia vain itse ladatut logot.",
+          "logo_providers": "Jo päällä: kaupan verkkosivu ja logoapi.sh. Kun lisäät kortin, Home Assistant lähettää niille vain kaupan verkkosivun osoitteen (esim. coop.it) logon lataamista varten, ei koskaan koodejasi. Jos haluat käyttää vain ladattuja logoja, poista molemmat valinnat ja jätä avain tyhjäksi.",
           "default_country": "Kauppaluettelo käyttäjille, jotka eivät ole valinneet omaa maata."
         }
       }
@@ -49,8 +49,8 @@
         "data_description": {
           "default_country": "Käyttäjät voivat valita paneelin asetuksissa enintään kaksi omaa maata.",
           "price_compare": "`{query}` korvataan haetulla tekstillä.",
-          "logo_providers": "Jätä tyhjäksi, jos haluat sallia vain itse ladatut logot.",
-          "logo_dev_token": "Jätä tyhjäksi säilyttääksesi tallennetun avaimen. Alkaa pk_.",
+          "logo_providers": "Home Assistant lähettää niille vain kaupan verkkosivun osoitteen (esim. coop.it), ei koskaan koodejasi. Jos haluat käyttää vain ladattuja logoja, poista molemmat valinnat ja poista Logo.dev-avain.",
+          "logo_dev_token": "Jätä tyhjäksi, jos haluat säilyttää tallennetun avaimen. Alkaa merkeillä pk_. Avaimella Logo.dev kytkeytyy päälle itse; poista avain, jos haluat sammuttaa sen.",
           "test_logo_dev_key": "Lähettää Logo.deville yhden pyynnön uudella avaimella; jos avain ei toimi, lomake pysyy auki.",
           "logo_dev_token_clear": "Poista tallennettu avain.",
           "logo_max_files": "Tämän rajan ylittävät lataukset hylätään (1-2000). Jokaisella kortilla voi olla kaksi tiedostoa (nykyinen ja edellinen logo).",
@@ -72,7 +72,6 @@
     "logo_providers": {
       "options": {
         "logoapi": "logoapi.sh (ei avainta)",
-        "logo_dev": "Logo.dev (tarvitsee kodin avaimen)",
         "website": "Kaupan verkkosivu (favicon / kuvake)"
       }
     },

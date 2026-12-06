@@ -13,7 +13,7 @@ const STEPS: I18nKey[] = [
 
 /**
  * §14.1: dialog shown by the Logo.dev button when the provider is not "ready".
- * Admins get "Why Logo.dev is recommended" (§15.1) and the step-by-step guide (plus how to re-enable it when "disabled"); other users are
+ * Admins get "Why Logo.dev is recommended" (§15.1) and the step-by-step guide; other users are
  * asked to contact the household administrator. Fires `closed` (not bubbling).
  */
 export class LhLogoDevGuide extends LitElement {
@@ -35,12 +35,10 @@ export class LhLogoDevGuide extends LitElement {
   private _body() {
     const t = this.t;
     if (!this.admin) {
-      return html`<p>${t(this.state === "disabled" ? "logodev_state_disabled" : "logodev_state_no_key")}</p>
+      return html`<p>${t("logodev_state_no_key")}</p>
         <p>${t("logodev_ask_admin")}</p>`;
     }
     return html`
-      ${this.state === "disabled" ? html`<p>${t("logodev_state_disabled")}</p>
-        <p>${t("logodev_disabled_admin")}</p>` : nothing}
       <p><strong>${t("logodev_why_title")}</strong><br />${t("logodev_why_text")}</p>
       <p>${t("logodev_guide_intro")}</p>
       <ol>${STEPS.map((k) => html`<li>${t(k)}</li>`)}</ol>
