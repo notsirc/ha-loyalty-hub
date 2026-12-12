@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Seçenekler",
+          "backup": "Yedekleme"
+        }
+      },
+      "options": {
         "title": "Loyalty Hub seçenekleri",
         "description": "**Ülke**: kendi ülkesini seçmemiş kullanıcılar için rehberli eklemenin mağaza listesi.\n\nFiyat karşılaştırma siteleri: her satıra bir tane, `Ad|https://site/search?q={query}` biçiminde. Seçilen ülke için öneriler:\n{suggested_sites}\n\nÇevrimiçi logo arama: mağazanın alan adı (örn. `coop.it`) Home Assistant tarafından seçilen hizmete gönderilir. Kayıtlı Logo.dev anahtarı: {token_status}\n\n**Mağaza logoları (Logo.dev)**: Home Assistant her logoyu bir kez indirir ve saklar; telefonların Logo.dev ile asla iletişim kurmaz. Logo.dev'e yalnızca mağazanın alan adı (örn. `coop.it`) Home Assistant sunucusu tarafından gönderilir. Tüm ev halkı için tek anahtar yeterlidir.\n\n**Logo.dev neden öneriliyor**: en doğru mağaza logolarını verir. Anahtar olmadan mağazanın kendi web sitesi bazen küçük veya yanlış simgeler verir, logoapi.sh ise çoğu zaman mağazayı bulamaz. Anahtar ücretsizdir ve tüm ev halkı için bir tane yeterlidir.\n\nÜcretsiz anahtarını almak için:\n1. [logo.dev]({signup_url}) adresini aç ve ücretsiz bir hesap oluştur.\n2. Kontrol panelinde API anahtarları bölümünü aç.\n3. **Publishable key** anahtarını kopyala: `pk_` ile başlar.\n4. Secret key `sk_` anahtarını **asla** kullanma (reddedilir).\n5. Aşağıdaki alana yapıştır (sonradan: Ayarlar > Cihazlar ve hizmetler > Loyalty Hub > Yapılandır).\n6. “Kaydetmeden önce anahtarı test et” seçeneğini açık bırak ve kaydet.\n\nLogo alanı sınırları, mevcut ve önceki sürümler dahil tüm logolar için toplamda geçerlidir (her biri en fazla 512 KB).\n\n**Yöneticiler tüm kartları görür ve düzenler**: varsayılan olarak kapalı. Açıkken yöneticiler, özel olanlar dahil tüm kullanıcıların kartlarını görebilir ve düzenleyebilir (silemez ve kimlerle paylaşıldığını değiştiremez); her kullanıcı panelde bir bildirim görür. Bildirimler ve dışa aktarma her zaman her kullanıcının kendi ve paylaşılan kartlarıyla sınırlı kalır.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev bu anahtarı reddetti: publishable key'in tamamını kopyaladığından emin ol (pk_).",
       "key_rate_limited": "Logo.dev şu anda istekleri sınırlıyor: birkaç dakika sonra tekrar dene.",
       "cannot_connect": "Anahtarı test etmek için Logo.dev'e ulaşılamadı: bağlantıyı kontrol et veya “Kaydetmeden önce anahtarı test et” işaretini kaldır."
+    },
+    "abort": {
+      "backup_in_panel": "Loyalty Hub yedeği panelde, Ayarlar → Yedekleme altındadır: orada her kullanıcı kendi kartlarını kaydedebilir, yöneticiler de otomatik yedeğin klasörünü seçebilir.\n\n[Yedeği panelde aç]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Güney Afrika",
         "other": "Diğer (mağaza listesi yok)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Loyalty Hub otomatik yedeklemesi başarısız oldu",
+      "description": "Son otomatik yedek kaydedilemedi ({reason}). Loyalty Hub panelindeki (Ayarlar → Yedekleme) klasörü ve boş alanı kontrol edin. Bu bildirim bir sonraki başarılı yedekten sonra kaybolur."
     }
   }
 }

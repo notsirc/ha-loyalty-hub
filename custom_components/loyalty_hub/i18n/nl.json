@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} heeft {count} kaarten aan je overgedragen",
   "inbox.someone": "Iemand",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Kaart {name}"
+  "nfc.message": "Kaart {name}",
+  "backup.failed_title": "Loyalty Hub: back-up mislukt",
+  "backup.failed_message": "De automatische back-up van Loyalty Hub is mislukt: {reason}. Laatste gelukte: {last}",
+  "backup.never": "nooit",
+  "backup.reason.folder_missing": "map niet gevonden",
+  "backup.reason.not_writable": "schrijven in de map is niet mogelijk",
+  "backup.reason.other": "andere fout"
 }

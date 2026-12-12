@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Opciones",
+          "backup": "Copia de seguridad"
+        }
+      },
+      "options": {
         "title": "Opciones de Loyalty Hub",
         "description": "**País**: lista de tiendas del alta guiada para los usuarios que no han elegido su propio país.\n\nSitios de comparación de precios: uno por línea como `Nombre|https://sitio/search?q={query}`. Sugeridos para el país elegido:\n{suggested_sites}\n\nBúsqueda de logos en línea: Home Assistant envía el dominio de la tienda (p. ej. `coop.it`) al servicio elegido. Clave de Logo.dev guardada: {token_status}\n\n**Logos de las tiendas (Logo.dev)**: Home Assistant descarga cada logo una sola vez y lo guarda; tus móviles nunca contactan con Logo.dev. Solo el dominio de la tienda (p. ej. `coop.it`) se envía a Logo.dev, desde el servidor de Home Assistant. Basta con una clave para toda la casa.\n\n**Por qué se recomienda Logo.dev**: ofrece los logos de tiendas más precisos. Sin clave, la web de la propia tienda a veces da iconos pequeños o equivocados y logoapi.sh a menudo no encuentra la tienda. La clave es gratuita y basta una para toda la casa.\n\nCómo conseguir tu clave gratuita:\n1. Abre [logo.dev]({signup_url}) y crea una cuenta gratuita.\n2. En el panel abre la sección de las claves API.\n3. Copia la **Publishable key**: empieza por `pk_`.\n4. No uses **nunca** la Secret key `sk_` (se rechazaría).\n5. Pégala en el campo de abajo (más tarde: Ajustes > Dispositivos y servicios > Loyalty Hub > Configurar).\n6. Deja activada «Probar la clave antes de guardar» y guarda.\n\nLos límites de espacio de logos se aplican a todos los logos juntos, versiones actuales y anteriores (máx. 512 KB cada uno).\n\n**Los administradores ven y editan todas las tarjetas**: desactivado por defecto. Si se activa, los administradores pueden ver y editar las tarjetas de todos los usuarios, incluidas las privadas (no pueden eliminarlas ni cambiar con quién se comparten), y cada usuario ve un aviso en el panel. Las notificaciones y la exportación siempre se limitan a las tarjetas propias y compartidas de cada usuario.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev ha rechazado esta clave: comprueba que has copiado la publishable key completa (pk_).",
       "key_rate_limited": "Logo.dev está limitando las solicitudes ahora mismo: inténtalo dentro de unos minutos.",
       "cannot_connect": "No se ha podido contactar con Logo.dev para probar la clave: comprueba la conexión o desmarca «Probar la clave antes de guardar»."
+    },
+    "abort": {
+      "backup_in_panel": "La copia de seguridad de Loyalty Hub está en el panel, en Ajustes → Copia de seguridad: allí cada usuario puede guardar sus propias tarjetas y los administradores pueden elegir la carpeta de la copia automática.\n\n[Abrir la copia de seguridad en el panel]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Sudáfrica",
         "other": "Otro (sin lista de tiendas)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Falló la copia automática de Loyalty Hub",
+      "description": "No se pudo guardar la última copia automática ({reason}). Revisa la carpeta en el panel de Loyalty Hub (Ajustes → Copia de seguridad) y el espacio libre. Este aviso desaparece tras la siguiente copia correcta."
     }
   }
 }

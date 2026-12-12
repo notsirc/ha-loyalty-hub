@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
+from homeassistant.components import websocket_api as ha_websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -17,13 +19,14 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from . import websocket_api
+from . import backup_ws, websocket_api
 from .const import (
     CARD_JS,
     DOMAIN,
     FRONTEND_DIR,
     I18N_DIR,
     LOGO_DIR,
+    OLD_BACKUP_OPTIONS,
     OLD_ISSUE_TRIAL_EXPIRED,
     PANEL_COMPONENT,
     PANEL_ICON,
@@ -32,8 +35,10 @@ from .const import (
     PANEL_URL_PATH,
     STATIC_URL,
 )
+from .core.backup import migrate_auto_options
 from .core.admin_access import transition as admin_access_transition
 from .core.i18n import load_catalogs
+from .backup_auto import AutoBackup
 from .inbox_notify import InboxNotifier
 from .logos import LogoFiles, LogoView
 from .storage import LoyaltyHubData, LoyaltyStore
@@ -58,8 +63,18 @@ _CARD_URL = f"{DOMAIN}_card_url"
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register websocket commands and the logo view once (they use hass.data[DOMAIN])."""
     websocket_api.async_register(hass)
+    for handler in backup_ws.HANDLERS:
+        ha_websocket_api.async_register_command(hass, handler)
     hass.http.register_view(LogoView())
     return True
+
+
+def _read_version() -> str:
+    """§21.3: version from manifest.json (read once per setup)."""
+    try:
+        return str(json.loads((Path(__file__).parent / "manifest.json").read_text("utf-8"))["version"])
+    except (OSError, ValueError, KeyError):
+        return ""
 
 
 def _file_hash(path: Path) -> str:
@@ -117,6 +132,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyaltyHubConfigEntry) -
         entry=entry,
         logos=LogoFiles(Path(hass.config.path(*LOGO_DIR))),
         catalogs=catalogs,
+        version=await hass.async_add_executor_job(_read_version),
     )
     entry.runtime_data = data
     hass.data[DOMAIN] = data
@@ -128,6 +144,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyaltyHubConfigEntry) -
     if admin_access != store.admin_access:
         store.admin_access = admin_access
         store.async_schedule_save()
+
+    # §21.10: the backup options of the test build move to the storage (no reload: the
+    # update listener is added later).
+    if any(key in entry.options for key in OLD_BACKUP_OPTIONS):
+        state = {k: v for k, v in store.backup_auto.items() if k.startswith("last_")}
+        store.backup_auto = {
+            **migrate_auto_options(dict(entry.options), hass.config.config_dir),
+            **state,
+        }
+        await store.async_flush()
+        hass.config_entries.async_update_entry(
+            entry,
+            options={k: v for k, v in entry.options.items() if k not in OLD_BACKUP_OPTIONS},
+        )
 
     await _async_register_frontend(hass)
 
@@ -155,6 +185,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: LoyaltyHubConfigEntry) -
     reminders = UnusedReminders(hass, data)
     data.reminders = reminders
     entry.async_on_unload(reminders.async_start())
+
+    # §21.7: automatic backup (off by default).
+    auto_backup = AutoBackup(hass, data)
+    data.auto_backup = auto_backup
+    entry.async_on_unload(auto_backup.async_start())
 
     entry.async_on_unload(ZoneWatcher(hass, data).async_start())
     checker = ExpiryChecker(hass, data)

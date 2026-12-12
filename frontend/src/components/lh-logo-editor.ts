@@ -51,6 +51,10 @@ export class LhLogoEditor extends LitElement {
   @property({ attribute: false }) data!: EditableCard;
   /** §17.2: logo_search_unified. */
   @property({ attribute: false }) prefs?: UserPrefs | null;
+  /** §20: color of the shop list for a domain (null = not in the list). */
+  @property({ attribute: false }) brandFor?: (domain: string) => string | null;
+  /** §21.2: site of the shop of the list with the same name (null = not in the list, or list not loaded). */
+  @property({ attribute: false }) domainFor?: ((name: string) => string | null) | null;
   @state() private _current: Card | null = null;
   @state() private _pending: Pending | null = null;
   @state() private _providers: LogoProvider[] = [];
@@ -107,17 +111,19 @@ export class LhLogoEditor extends LitElement {
       this._domainTouched = false;
       this._autoDomain = null;
     }
+    // §21.2: the shop list arrived after the first check: decide "automatic" again with it.
+    if (changed.has("domainFor") && !this._domainTouched) this._autoDomain = null;
     if (!this.data) return;
     if (this._autoDomain === null) {
       // §17.4: automatic when empty or equal to the suggestion of the saved (initial) name.
       const d = this.data;
       const base = this.card ?? d;
       const saved = normDomain(this.card?.logo_domain ?? d.logo_domain ?? "");
-      this._autoDomain = !saved || saved === suggestDomain(base.name, this.language);
+      this._autoDomain = !saved || saved === this._autoFor(base.name) || saved === suggestDomain(base.name, this.language);
     }
     if (!this._domainTouched) {
       this._domain = this._autoDomain
-        ? suggestDomain(this.data.name, this.language)
+        ? this._autoFor(this.data.name)
         : this.data.logo_domain ?? "";
     }
   }
@@ -132,6 +138,11 @@ export class LhLogoEditor extends LitElement {
       fireEvent(this, "logo-state", { card: this._current, src: this._pending?.dataUrl } as LogoState);
     }
     this._checkListed();
+  }
+
+  /** §21.2: automatic site for a name: the shop of the list with that name, else the guess from the name. */
+  private _autoFor(name: string): string {
+    return this.domainFor?.(name) ?? suggestDomain(name, this.language);
   }
 
   private _checkListed() {
@@ -157,6 +168,11 @@ export class LhLogoEditor extends LitElement {
     return this.prefs?.logo_search_unified !== false;
   }
 
+  /** A logo chosen in the form and not saved yet (its color was already suggested). */
+  get hasPending(): boolean {
+    return !!this._pending;
+  }
+
   /**
    * Executes the queued logo operation for a newly created card. Without an explicit choice but
    * with a domain: best-effort lookup with "auto" (only limit_reached is reported).
@@ -167,9 +183,7 @@ export class LhLogoEditor extends LitElement {
     if (!p) {
       if (!card.logo_domain || !this._providers.length) return card;
       try {
-        const updated = await lookupLogo(this.hass, card.id, "auto", card.logo_domain);
-        this._suggestFromServer(updated);
-        return updated;
+        return await lookupLogo(this.hass, card.id, "auto", card.logo_domain);
       } catch (err) {
         if (errorCode(err) === "limit_reached") throw err;
         return card;
@@ -238,8 +252,9 @@ export class LhLogoEditor extends LitElement {
   private async _suggestFrom(src: string | Promise<string> | null) {
     if (!src) return;
     try {
-      // §15.2: the one rule shared with the cropper and "Color from logos".
-      const { color } = logoBackground(await loadImage(await src));
+      // §20: the one rule shared with the cropper and "Color from logos".
+      const domain = normDomain(this._domain);
+      const { color } = logoBackground(await loadImage(await src), this.brandFor?.(domain) ?? null, domain);
       if (color) fireEvent(this, "color-suggested", { color });
     } catch {
       /* SVG without size or load failure: no suggestion */

@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} na tebe převedl(a) karty: {count}",
   "inbox.someone": "Někdo",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Karta {name}"
+  "nfc.message": "Karta {name}",
+  "backup.failed_title": "Loyalty Hub: záloha se nezdařila",
+  "backup.failed_message": "Automatická záloha Loyalty Hub se nezdařila: {reason}. Poslední úspěšná: {last}",
+  "backup.never": "nikdy",
+  "backup.reason.folder_missing": "složka nenalezena",
+  "backup.reason.not_writable": "do složky nelze zapisovat",
+  "backup.reason.other": "jiná chyba"
 }

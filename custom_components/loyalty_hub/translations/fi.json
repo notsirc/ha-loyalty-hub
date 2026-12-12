@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Asetukset",
+          "backup": "Varmuuskopio"
+        }
+      },
+      "options": {
         "title": "Loyalty Hubin asetukset",
         "description": "**Maa**: ohjatun lisäyksen kauppaluettelo käyttäjille, jotka eivät ole valinneet omaa maata.\n\nHintavertailusivustot: yksi riville muodossa `Nimi|https://sivusto/search?q={query}`. Ehdotukset valitulle maalle:\n{suggested_sites}\n\nVerkkologojen haku: Home Assistant lähettää kaupan verkkotunnuksen (esim. `coop.it`) valitulle palvelulle. Tallennettu Logo.dev-avain: {token_status}\n\n**Kauppojen logot (Logo.dev)**: Home Assistant lataa jokaisen logon kerran ja säilyttää sen; puhelimesi eivät koskaan ota yhteyttä Logo.deviin. Logo.deville lähetetään vain kaupan verkkotunnus (esim. `coop.it`), ja sen lähettää Home Assistant -palvelin. Yksi avain riittää koko kodille.\n\n**Miksi Logo.deviä suositellaan**: se antaa tarkimmat kauppojen logot. Ilman avainta kaupan oma verkkosivusto antaa joskus pieniä tai vääriä kuvakkeita, eikä logoapi.sh usein löydä kauppaa. Avain on ilmainen, ja yksi riittää koko kodille.\n\nNäin saat ilmaisen avaimen:\n1. Avaa [logo.dev]({signup_url}) ja luo ilmainen tili.\n2. Avaa hallintapaneelissa API-avainten osio.\n3. Kopioi **Publishable key**: se alkaa `pk_`.\n4. Älä **koskaan** käytä Secret keytä `sk_` (se hylättäisiin).\n5. Liitä se alla olevaan kenttään (myöhemmin: Asetukset > Laitteet ja palvelut > Loyalty Hub > Määritä).\n6. Jätä ”Testaa avain ennen tallennusta” päälle ja tallenna.\n\nLogojen tilarajat koskevat kaikkia logoja yhteensä, sekä nykyisiä että edellisiä versioita (enintään 512 kt kukin).\n\n**Järjestelmänvalvojat näkevät ja muokkaavat kaikkia kortteja**: oletuksena pois päältä. Kun asetus on päällä, järjestelmänvalvojat voivat nähdä ja muokata kaikkien käyttäjien kortteja, myös yksityisiä (he eivät voi poistaa niitä eivätkä muuttaa jakamista), ja jokainen käyttäjä näkee ilmoituksen paneelissa. Ilmoitukset ja vienti rajoittuvat aina kunkin käyttäjän omiin ja jaettuihin kortteihin.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev hylkäsi tämän avaimen: tarkista, että kopioit koko publishable keyn (pk_).",
       "key_rate_limited": "Logo.dev rajoittaa pyyntöjä juuri nyt: yritä uudelleen muutaman minuutin kuluttua.",
       "cannot_connect": "Logo.deviin ei saatu yhteyttä avaimen testaamiseksi: tarkista yhteys tai poista valinta ”Testaa avain ennen tallennusta”."
+    },
+    "abort": {
+      "backup_in_panel": "Loyalty Hubin varmuuskopio on paneelissa kohdassa Asetukset → Varmuuskopio: siellä jokainen käyttäjä voi tallentaa omat korttinsa, ja ylläpitäjät voivat valita automaattisen varmuuskopion kansion.\n\n[Avaa varmuuskopio paneelissa]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Etelä-Afrikka",
         "other": "Muu (ei kauppaluetteloa)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Loyalty Hubin automaattinen varmuuskopiointi epäonnistui",
+      "description": "Viimeisintä automaattista varmuuskopiota ei voitu tallentaa ({reason}). Tarkista kansio Loyalty Hubin paneelista (Asetukset → Varmuuskopio) ja vapaa tila. Tämä ilmoitus poistuu seuraavan onnistuneen varmuuskopion jälkeen."
     }
   }
 }

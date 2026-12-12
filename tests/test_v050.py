@@ -144,9 +144,10 @@ def test_flow_translations(name):
     for section in ("config", "options"):
         assert set(d[section]["error"]) >= errors
         assert "default_key_not_allowed" not in d[section]["error"]
-    assert "issues" not in d  # the trial repair issue is gone
+    assert "logo_dev_trial_expired" not in d.get("issues", {})  # the trial repair issue is gone
+    assert set(d["issues"]) == {"backup_failed"}  # §21.7
     user = d["config"]["step"]["user"]
-    init = d["options"]["step"]["init"]
+    init = d["options"]["step"]["options"]
     for step in (user, init):
         text = step["description"]
         assert "{signup_url}" in text and "pk_" in text and "sk_" in text

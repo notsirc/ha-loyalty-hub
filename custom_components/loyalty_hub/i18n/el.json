@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} σου μεταβίβασε {count} κάρτες",
   "inbox.someone": "Κάποιος",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Κάρτα {name}"
+  "nfc.message": "Κάρτα {name}",
+  "backup.failed_title": "Loyalty Hub: το αντίγραφο ασφαλείας απέτυχε",
+  "backup.failed_message": "Το αυτόματο αντίγραφο ασφαλείας του Loyalty Hub απέτυχε: {reason}. Τελευταίο επιτυχές: {last}",
+  "backup.never": "ποτέ",
+  "backup.reason.folder_missing": "ο φάκελος δεν βρέθηκε",
+  "backup.reason.not_writable": "δεν γίνεται εγγραφή στον φάκελο",
+  "backup.reason.other": "άλλο σφάλμα"
 }

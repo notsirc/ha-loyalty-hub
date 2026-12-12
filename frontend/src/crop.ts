@@ -262,18 +262,3 @@ export function encodeCapped(c: HTMLCanvasElement, kind: "photo" | "logo"): Enco
   }
   return encode(cur, "image/jpeg", 0.4) ?? encode(cur, "image/png")!;
 }
-
-/** Share (0..1) of the opaque pixels within 48 levels of `hex`: how much of the logo is that color. */
-export function colorCoverage(c: HTMLCanvasElement, hex: string): number {
-  const n = parseInt(hex.slice(1), 16);
-  const col: RGB = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  const d = ctx2d(c).getImageData(0, 0, c.width, c.height).data;
-  let opaque = 0;
-  let near = 0;
-  for (let i = 0; i < d.length; i += 16) {
-    if (d[i + 3] < 128) continue;
-    opaque++;
-    if (dist(d, i, col) <= 48) near++;
-  }
-  return opaque ? near / opaque : 0;
-}

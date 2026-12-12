@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} te ha transferido {count} tarjetas",
   "inbox.someone": "Alguien",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Tarjeta {name}"
+  "nfc.message": "Tarjeta {name}",
+  "backup.failed_title": "Loyalty Hub: copia de seguridad fallida",
+  "backup.failed_message": "La copia de seguridad automática de Loyalty Hub ha fallado: {reason}. Última correcta: {last}",
+  "backup.never": "nunca",
+  "backup.reason.folder_missing": "carpeta no encontrada",
+  "backup.reason.not_writable": "no se puede escribir en la carpeta",
+  "backup.reason.other": "otro error"
 }

@@ -182,6 +182,23 @@ export function wsErrorText(err: unknown, t: Translate, limitText?: string): str
   return t("error_generic", { msg: errorMessage(err) });
 }
 
+/** §21.5 / §21.10: text of the backup, folder and export errors. */
+const BACKUP_ERRORS = {
+  bad_password: "backup_bad_password",
+  password_required: "backup_password_needed",
+  weak_password: "password_weak",
+  admin_backup: "backup_admin_only",
+  invalid_backup_folder: "folder_error",
+  invalid_folder_name: "folder_name_error",
+  backup_write_failed: "folder_write_error",
+  confirm_others: "export_confirm_needed",
+} as const;
+
+export function backupErrorText(err: unknown, t: Translate): string {
+  const key = BACKUP_ERRORS[errorCode(err) as keyof typeof BACKUP_ERRORS];
+  return key ? t(key) : wsErrorText(err, t);
+}
+
 // ---- Logo providers (§11.3, §15.1) ----
 // The order (Logo.dev → shop website → logoapi.sh) is defined only on the server
 // (`core/logo_sources.py` PROVIDER_ORDER): `logo/providers` returns the list already sorted.

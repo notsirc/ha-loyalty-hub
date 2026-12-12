@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0
+
+> **Before updating, make a full backup of Home Assistant** (Settings → System → Backups). From now on every release recommends it.
+
+First stable version. Everything below (developed as 0.10.0) has been tested on a real installation.
+
+- **Backup, everything in one place** (Settings → Backup in the panel): backup, restore, import from other apps and export for other apps.
+- **Full Loyalty Hub backup**: one file with every field of your cards, transactions, points history, saved shops and logos in their own format. Users save their own cards (cards shared with them are saved by their owners); administrators save every card they normally see, other users' private cards only with "Administrators see and edit all cards" on. Restore shows first how many cards are new, already present or with errors; cards already present are skipped, never overwritten.
+- **Password** (AES-256 encryption): optional for your own cards, required when the backup of an administrator contains cards of other users. At least 8 characters, not only digits, not an obvious one. If you forget it, the file cannot be opened.
+- **Automatic backup** (administrators, off by default, always with a password): every day or every week at 03:30, the last N copies (default 4), plus a "Save now in the folder" button. The folder is chosen with a small folder browser: the Home Assistant one (included in the Home Assistant backups), `/share` or `/media`, where network storage (Samba/NFS) added in Home Assistant appears. If a copy fails it is tried again after one hour; a copy missed while Home Assistant was off is made 10 minutes after the start.
+- **Warnings when the automatic backup fails**: a notice in Repairs, a red line in Settings → Backup with a dot on the closed group (administrators), and a notification on the phone of each administrator who chose one (the first at once, then once a week while it lasts; tapping it opens the backup). A successful backup removes them all.
+- **Events for automations**: `loyalty_hub_backup_failed` and `loyalty_hub_backup_completed`, for example to get a Telegram message (example in the README). No card data in them.
+- **Backup also from the integration gear** (Settings → Devices & services → Loyalty Hub → Configure): a menu with Options and Backup, which opens the backup in the panel. In the panel settings Backup is now the last group.
+- **Preview before every import** (Catima, CSV, Wallet-Assistant), then Import or Cancel. Cards with the same code and name (accents, capitals and spaces ignored), cards in the trash and cards already shared with you are skipped; for cards with the same code and another name you choose one by one. Files bigger than 4 MB can now be imported.
+- **Catima and CSV export**: users export their own cards, with a box to include the ones shared with them (before, they were always included). Administrators export what they normally see, after confirming that the file has no password. Logos that are not PNG (SVG, ICO, WebP, JPEG, GIF) are converted to PNG by the browser for Catima instead of being left out.
+- **Update notice** for administrators: when HACS offers a new Loyalty Hub, the panel suggests a backup first, with buttons that open the Loyalty Hub backup and the Home Assistant backup.
+- **Tile color from the logo**: the color of new cards is chosen so that the logo stays readable, with up to 4 suggested colors in the form; a short hand-made list of exceptions for some shops (taken from their own logo). Existing cards keep their color.
+- **Shop website from the name**: when the name typed in the full form is a shop of the list (accents and capitals ignored), its website comes from the list instead of being guessed from the name.
+- The current version of Loyalty Hub is shown at the bottom of the settings.
+- Upgrading from 0.9.0: cards and settings are kept.
+- Translations of the new texts in 17 languages.
+
 ## 0.9.0 (beta)
 
 - **"I'm here"**: a button under the barcode saves the shop you are in; saved shops are listed there and can be removed. The position comes from your own phone (Home Assistant app); if the last one is old or not precise, the phone is asked for a single update (up to 25 seconds). In a browser over HTTPS the browser's position works too.

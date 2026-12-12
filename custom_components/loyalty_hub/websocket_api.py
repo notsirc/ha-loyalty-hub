@@ -6,6 +6,7 @@ import base64
 import copy
 import functools
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -59,12 +60,16 @@ from .core.logo_sources import PROVIDER_AUTO, PROVIDERS, validate_domain
 from .core.logos import MIME_PNG, decode_logo_base64, validate_logo_bytes
 from .core.transfer import (
     EXPORT_FORMATS,
+    EXPORT_SCOPES,
     FORMAT_WALLET_ASSISTANT,
     FORMATS,
     MAX_IMPORT_BYTES,
+    browser_png_icons,
+    check_import_size,
     decode_base64,
     export_payload,
     import_bytes,
+    select_export_cards,
 )
 from .core.wallet_assistant import LOCAL_FILES as WA_LOCAL_FILES
 from .logos import (
@@ -895,6 +900,8 @@ async def ws_settings(hass, connection, msg) -> None:
             "currency": data.currency,
             # §15.5: every feature id, to everyone.
             "features": feature_rules.all_features(data.store.features),
+            # §21.3
+            "version": data.version,
         },
     )
 
@@ -1039,8 +1046,14 @@ def _wa_local_exists(config_dir: str) -> bool:
         vol.Required("type"): "loyalty_hub/import",
         vol.Required("format"): vol.In(FORMATS),
         vol.Optional("data_base64"): vol.Any(str, None),
+        # §21.6: a file sent with loyalty_hub/upload (bigger than one WS message).
+        vol.Optional("upload_id"): vol.Any(str, None),
         vol.Optional("from_local"): bool,
         vol.Optional("import_logos"): bool,
+        # §21.6: preview, writes nothing.
+        vol.Optional("dry_run", default=False): bool,
+        # §21.10 E: rows of the dry run's `similar` list to import anyway.
+        vol.Optional("import_similar"): [int],
     }
 )
 @websocket_api.async_response
@@ -1057,6 +1070,8 @@ async def ws_import(hass, connection, msg) -> None:
         raw = await hass.async_add_executor_job(_read_wa_local, hass.config.config_dir)
         if raw is None:
             raise NotFoundError("Wallet-Assistant file not found")
+    elif msg.get("upload_id"):
+        raw = check_import_size(data.uploads.get(user_id, msg["upload_id"], time.monotonic()))
     elif msg.get("data_base64"):
         raw = decode_base64(msg["data_base64"])
     else:
@@ -1085,8 +1100,16 @@ async def ws_import(hass, connection, msg) -> None:
             importer_is_admin=connection.user.is_admin,
             default_currency=data.currency,
             refusing_user_ids=refusing,
+            trashed=[entry.card for entry in data.store.trash.values()],
+            import_similar=set(msg.get("import_similar") or []),
         )
     )
+    if msg["dry_run"]:
+        # §21.6: only the counts (no logo download, nothing written).
+        connection.send_result(msg["id"], result.to_response())
+        return
+    if msg.get("upload_id"):
+        data.uploads.drop(msg["upload_id"])
     blobs: dict[str, tuple[str, bytes]] = {
         cid: (MIME_PNG, blob) for cid, blob in result.logos.items()
     }
@@ -1132,18 +1155,32 @@ async def ws_import_sources(hass, connection, msg) -> None:
     {
         vol.Required("type"): "loyalty_hub/export",
         vol.Required("format"): vol.In(EXPORT_FORMATS),
+        # §21.6: logos converted to PNG by the browser, {card_id: base64}.
+        vol.Optional("icons_png"): {str: str},
+        # §21.10 D
+        vol.Optional("scope", default="user"): vol.In(EXPORT_SCOPES),
+        vol.Optional("include_shared", default=False): bool,
+        vol.Optional("confirm_others", default=False): bool,
     }
 )
 @websocket_api.async_response
 @_handle_errors
 async def ws_export(hass, connection, msg) -> None:
     data = _data(hass)
-    # Normal visibility only (§11.1): admin_all never exports others' private cards.
-    actor = _actor(data, connection).normal
-    cards = [copy.deepcopy(c) for c in data.store.cards.values() if can_view(c, actor)]
+    cards = [
+        copy.deepcopy(c)
+        for c in select_export_cards(
+            data.store.cards.values(),
+            _actor(data, connection),
+            msg["scope"],
+            msg["include_shared"],
+            msg["confirm_others"],
+        )
+    ]
     icons: dict[str, bytes] = {}
     if msg["format"] == "catima":
         icons = await hass.async_add_executor_job(data.logos.read_png_many, cards)
+        icons.update(browser_png_icons(msg.get("icons_png") or {}, {c.id for c in cards}))
     payload = await hass.async_add_executor_job(
         functools.partial(
             export_payload,

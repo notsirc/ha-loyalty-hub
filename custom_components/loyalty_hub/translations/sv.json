@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Alternativ",
+          "backup": "Säkerhetskopia"
+        }
+      },
+      "options": {
         "title": "Alternativ för Loyalty Hub",
         "description": "**Land**: butikslista i den guidade tilläggningen för användare som inte har valt ett eget land.\n\nPrisjämförelsesajter: en per rad som `Namn|https://site/search?q={query}`. Förslag för det valda landet:\n{suggested_sites}\n\nLogotypsökning online: butikens domän (t.ex. `coop.it`) skickas av Home Assistant till den valda tjänsten. Logo.dev-nyckel sparad: {token_status}\n\n**Butikslogotyper (Logo.dev)**: Home Assistant hämtar varje logotyp en gång och sparar den; dina telefoner kontaktar aldrig Logo.dev. Bara butikens domän (t.ex. `coop.it`) skickas till Logo.dev, av Home Assistant-servern. En nyckel räcker för hela hushållet.\n\n**Därför rekommenderas Logo.dev**: den ger de mest korrekta butikslogotyperna. Utan nyckel ger butikens egen webbplats ibland små eller felaktiga ikoner och logoapi.sh hittar ofta inte butiken. Nyckeln är gratis och en räcker för hela hushållet.\n\nSå får du din gratis nyckel:\n1. Öppna [logo.dev]({signup_url}) och skapa ett gratis konto.\n2. Öppna avsnittet med API-nycklarna i dashboarden.\n3. Kopiera **Publishable key**: den börjar med `pk_`.\n4. Använd **aldrig** Secret key `sk_` (den skulle avvisas).\n5. Klistra in den i fältet nedan (senare: Inställningar > Enheter och tjänster > Loyalty Hub > Konfigurera).\n6. Låt \"Testa nyckeln innan du sparar\" vara på och spara.\n\nLagringsgränserna för logotyper gäller alla logotyper tillsammans, nuvarande och föregående versioner (max 512 KB var).\n\n**Administratörer ser och redigerar alla kort**: av som standard. När det är på kan administratörer se och redigera alla användares kort, även privata (de kan inte radera dem eller ändra vem de delas med), och varje användare får ett meddelande i panelen. Aviseringar och export är alltid begränsade till varje användares egna och delade kort.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev avvisade nyckeln: kontrollera att du kopierade hela publishable key (pk_).",
       "key_rate_limited": "Logo.dev begränsar förfrågningarna just nu: försök igen om några minuter.",
       "cannot_connect": "Det gick inte att nå Logo.dev för att testa nyckeln: kontrollera anslutningen eller avmarkera \"Testa nyckeln innan du sparar\"."
+    },
+    "abort": {
+      "backup_in_panel": "Säkerhetskopian för Loyalty Hub finns i panelen, under Inställningar → Säkerhetskopia: där kan varje användare spara sina egna kort, och administratörer kan välja mapp för den automatiska säkerhetskopian.\n\n[Öppna säkerhetskopian i panelen]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Sydafrika",
         "other": "Annat (ingen butikslista)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Automatisk säkerhetskopiering av Loyalty Hub misslyckades",
+      "description": "Den senaste automatiska säkerhetskopian kunde inte sparas ({reason}). Kontrollera mappen i panelen för Loyalty Hub (Inställningar → Säkerhetskopia) och det lediga utrymmet. Det här meddelandet försvinner efter nästa lyckade säkerhetskopia."
     }
   }
 }

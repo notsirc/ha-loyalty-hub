@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} har overført {count} kort til deg",
   "inbox.someone": "Noen",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Kortet {name}"
+  "nfc.message": "Kortet {name}",
+  "backup.failed_title": "Loyalty Hub: sikkerhetskopi mislyktes",
+  "backup.failed_message": "Den automatiske sikkerhetskopien av Loyalty Hub mislyktes: {reason}. Siste vellykkede: {last}",
+  "backup.never": "aldri",
+  "backup.reason.folder_missing": "mappen ble ikke funnet",
+  "backup.reason.not_writable": "kan ikke skrive i mappen",
+  "backup.reason.other": "annen feil"
 }

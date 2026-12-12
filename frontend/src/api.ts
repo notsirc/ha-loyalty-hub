@@ -1,7 +1,7 @@
 // Typed wrappers for every WebSocket command in docs/ARCHITETTURA.md §5.
 import type {
   AddLocationResult, Card, CardsGetResult, ChangeEvent, EditableCard, ExportResult, HaUser, HaZone, HomeAssistant, ImportFormat, ImportResult,
-  HouseholdShop, ImportSources, IoFormat, LogoDevState, LogoKeyTestResult, LogoLookupProvider, LogoPreview, LogoProvider,
+  AutoBackupSettings, BackupFolders, BackupRoot, BackupScope, ExportOptions, HouseholdShop, ImportSources, RestoreResult, IoFormat, LogoDevState, LogoKeyTestResult, LogoLookupProvider, LogoPreview, LogoProvider,
   Features, InboxItem, LogoRefreshProgress, LoyaltySettings, NfcTag, TransactionType, TrashItem, TrashResponse, UserPrefs,
 } from "./types";
 
@@ -261,21 +261,66 @@ export const acceptAdminNotice = async (hass: HomeAssistant) =>
 
 export const getSettings = (hass: HomeAssistant) => send<LoyaltySettings>(hass, "settings");
 
-export interface ImportOptions { dataBase64?: string; fromLocal?: boolean; importLogos?: boolean }
+export interface ImportOptions { dataBase64?: string; uploadId?: string; fromLocal?: boolean; importLogos?: boolean; dryRun?: boolean; importSimilar?: number[] }
 
 export const importCards = (hass: HomeAssistant, format: ImportFormat, opts: ImportOptions) => {
   const payload: Record<string, unknown> = { format };
   if (opts.dataBase64 !== undefined) payload.data_base64 = opts.dataBase64;
   if (opts.fromLocal) payload.from_local = true;
   if (opts.importLogos !== undefined) payload.import_logos = opts.importLogos;
+  if (opts.uploadId) payload.upload_id = opts.uploadId;
+  if (opts.dryRun) payload.dry_run = true;
+  if (opts.importSimilar?.length) payload.import_similar = opts.importSimilar;
   return send<ImportResult>(hass, "import", payload);
 };
+
+/**
+ * §21.5: HA accepts WebSocket messages up to 4 MB: a file goes in pieces of 1 MB of base64
+ * (a multiple of 4, so each piece decodes alone). Returns the id to pass to import / backup/restore.
+ */
+export async function uploadFile(hass: HomeAssistant, dataBase64: string): Promise<string> {
+  const CHUNK = 1024 * 1024;
+  let uploadId: string | null = null;
+  for (let i = 0; i < dataBase64.length; i += CHUNK) {
+    const res: { upload_id: string } = await send<{ upload_id: string }>(hass, "upload",
+      { upload_id: uploadId, chunk: dataBase64.slice(i, i + CHUNK) });
+    uploadId = res.upload_id;
+  }
+  if (!uploadId) throw new Error("empty file");
+  return uploadId;
+}
+
+export const createBackup = (hass: HomeAssistant, scope: BackupScope, password: string | null, includePrefs: boolean) =>
+  send<ExportResult & { cards: number }>(hass, "backup/create", { scope, password, include_prefs: includePrefs });
+
+export const restoreBackup = (
+  hass: HomeAssistant, uploadId: string, opts: { password?: string | null; dryRun: boolean; includePrefs: boolean },
+) => send<RestoreResult>(hass, "backup/restore", {
+  upload_id: uploadId, password: opts.password || null, dry_run: opts.dryRun, include_prefs: opts.includePrefs,
+});
 
 /** §10.3: which local import sources exist on this HA instance. */
 export const getImportSources = (hass: HomeAssistant) => send<ImportSources>(hass, "import/sources");
 
-export const exportCards = (hass: HomeAssistant, format: IoFormat) =>
-  send<ExportResult>(hass, "export", { format });
+/** §21.6: `iconsPng` = logos converted to PNG by the browser for Catima, {card_id: base64}. */
+export const exportCards = (hass: HomeAssistant, format: IoFormat, opts: ExportOptions) =>
+  send<ExportResult>(hass, "export", {
+    format, scope: opts.scope, include_shared: !!opts.includeShared, confirm_others: !!opts.confirmOthers,
+    ...(opts.iconsPng && Object.keys(opts.iconsPng).length ? { icons_png: opts.iconsPng } : {}),
+  });
+
+// ---- Automatic backup (§21.10, admins) ----
+type AutoBackupChanges = Partial<Pick<AutoBackupSettings, "frequency" | "keep" | "root" | "path">>
+  & { password?: string; clear_password?: boolean };
+export const getAutoBackup = (hass: HomeAssistant) => send<AutoBackupSettings>(hass, "backup/auto/get");
+export const setAutoBackup = (hass: HomeAssistant, changes: AutoBackupChanges) =>
+  send<AutoBackupSettings>(hass, "backup/auto/set", changes);
+export const runAutoBackup = (hass: HomeAssistant) => send<AutoBackupSettings>(hass, "backup/auto/run");
+export const listBackupFolders = (hass: HomeAssistant, root: BackupRoot, path: string) =>
+  send<BackupFolders>(hass, "backup/folders", { root, path });
+/** Returns the content of the new folder. */
+export const createBackupFolder = (hass: HomeAssistant, root: BackupRoot, path: string, name: string) =>
+  send<BackupFolders>(hass, "backup/folders/create", { root, path, name });
 
 // ---- Logos (§8) ----
 export const uploadLogo = async (hass: HomeAssistant, cardId: string, dataBase64: string) =>

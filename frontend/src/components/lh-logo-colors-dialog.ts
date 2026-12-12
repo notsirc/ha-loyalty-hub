@@ -102,7 +102,7 @@ export class LhLogoColorsDialog extends LitElement {
       url = (await logoUrl(this.hass, card)) ?? null;
       if (!url) return { card, url, color: null, rule: "none", checked: false };
       const img = await loadImage(url);
-      const res = logoBackground(img);
+      const res = logoBackground(img, null, card.logo_domain ?? null);
       const color = res.color ? safeColor(res.color).toUpperCase() : null;
       // Same as the current color: nothing to change.
       const useful = !!color && color !== DEFAULT_COLOR;

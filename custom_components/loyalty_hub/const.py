@@ -33,6 +33,9 @@ SIGNAL_TRASH_CHANGED: Final = f"{DOMAIN}_trash_changed"
 EVENT_ZONE_ENTERED: Final = "loyalty_hub_zone_entered"
 # §18.4
 EVENT_PLACE_ENTERED: Final = "loyalty_hub_place_entered"
+# §21.12 D: for automations (Telegram, email...). No card data, no password.
+EVENT_BACKUP_FAILED: Final = "loyalty_hub_backup_failed"
+EVENT_BACKUP_COMPLETED: Final = "loyalty_hub_backup_completed"
 
 PANEL_URL_PATH: Final = "loyalty-hub"
 PANEL_COMPONENT: Final = "loyalty-hub-panel"
@@ -53,6 +56,14 @@ CONF_LOGO_MAX_MB: Final = "logo_max_mb"
 CONF_ADMIN_FULL_ACCESS: Final = "admin_full_access"
 # §14.3: country of the shop list for users without their own choice.
 CONF_DEFAULT_COUNTRY: Final = "default_country"
+# §21.10: options of the 0.10.0 test build, moved once into the storage and then removed.
+OLD_BACKUP_OPTIONS: Final = (
+    "backup_frequency",
+    "backup_keep",
+    "backup_folder",
+    "backup_password",
+)
+ISSUE_BACKUP_FAILED: Final = "backup_failed"
 LOGO_DIR: Final = ("loyalty_hub", "logos")  # under hass.config.path()
 LOGO_VIEW_URL: Final = "/api/loyalty_hub/logo/{card_id}"
 I18N_DIR: Final = "i18n"

@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} átadott neked {count} kártyát",
   "inbox.someone": "Valaki",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "{name} kártya"
+  "nfc.message": "{name} kártya",
+  "backup.failed_title": "Loyalty Hub: a mentés nem sikerült",
+  "backup.failed_message": "A Loyalty Hub automatikus mentése nem sikerült: {reason}. Utolsó sikeres: {last}",
+  "backup.never": "soha",
+  "backup.reason.folder_missing": "a mappa nem található",
+  "backup.reason.not_writable": "a mappába nem lehet írni",
+  "backup.reason.other": "egyéb hiba"
 }

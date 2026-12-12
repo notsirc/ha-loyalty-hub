@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Možnosti",
+          "backup": "Záloha"
+        }
+      },
+      "options": {
         "title": "Možnosti Loyalty Hub",
         "description": "**Země**: seznam obchodů v průvodci přidáním pro uživatele, kteří si nezvolili vlastní zemi.\n\nWeby pro porovnání cen: jeden na řádek ve tvaru `Název|https://site/search?q={query}`. Návrhy pro zvolenou zemi:\n{suggested_sites}\n\nOnline vyhledávání log: doménu obchodu (např. `coop.it`) odesílá Home Assistant vybrané službě. Uložený klíč Logo.dev: {token_status}\n\n**Loga obchodů (Logo.dev)**: Home Assistant stáhne každé logo jednou a uchová ho; tvoje telefony se s Logo.dev nikdy nespojují. Do Logo.dev se posílá jen doména obchodu (např. `coop.it`), a to serverem Home Assistant. Jeden klíč stačí pro celou domácnost.\n\n**Proč se doporučuje Logo.dev**: dává nejpřesnější loga obchodů. Bez klíče vlastní web obchodu někdy dává malé nebo nesprávné ikony a logoapi.sh obchod často nenajde. Klíč je zdarma a jeden stačí pro celou domácnost.\n\nJak získat bezplatný klíč:\n1. Otevři [logo.dev]({signup_url}) a vytvoř si bezplatný účet.\n2. Na nástěnce otevři sekci s klíči API.\n3. Zkopíruj **Publishable key**: začíná na `pk_`.\n4. **Nikdy** nepoužívej Secret key `sk_` (byl by odmítnut).\n5. Vlož ho do pole níže (později: Nastavení > Zařízení a služby > Loyalty Hub > Konfigurovat).\n6. Nech zapnuté „Otestovat klíč před uložením“ a ulož.\n\nLimity úložiště log platí pro všechna loga dohromady, aktuální i předchozí verze (max. 512 KB na logo).\n\n**Správci vidí a upravují všechny karty**: ve výchozím stavu vypnuto. Po zapnutí mohou správci vidět a upravovat karty všech uživatelů, i soukromé (nemohou je mazat ani měnit, s kým jsou sdílené), a každému uživateli se v panelu zobrazí upozornění. Oznámení a export jsou vždy omezeny na vlastní a sdílené karty každého uživatele.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev tento klíč odmítlo: zkontroluj, že jsi zkopíroval celý publishable key (pk_).",
       "key_rate_limited": "Logo.dev právě omezuje požadavky: zkus to znovu za pár minut.",
       "cannot_connect": "Logo.dev se nepodařilo kontaktovat kvůli testu klíče: zkontroluj připojení nebo zruš zaškrtnutí „Otestovat klíč před uložením“."
+    },
+    "abort": {
+      "backup_in_panel": "Záloha Loyalty Hub je v panelu, v Nastavení → Záloha: tam může každý uživatel uložit své karty a správci mohou vybrat složku automatické zálohy.\n\n[Otevřít zálohu v panelu]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Jihoafrická republika",
         "other": "Jiná (bez seznamu obchodů)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Automatická záloha Loyalty Hub selhala",
+      "description": "Poslední automatickou zálohu se nepodařilo uložit ({reason}). Zkontrolujte složku v panelu Loyalty Hub (Nastavení → Záloha) a volné místo. Toto upozornění zmizí po další úspěšné záloze."
     }
   }
 }

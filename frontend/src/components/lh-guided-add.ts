@@ -7,6 +7,7 @@ import {
   SHOPS_UPDATED, userCountries,
 } from "../countries";
 import type { I18nKey, Translate } from "../i18n";
+import { adaptColorToLogo } from "../logo";
 import { normalizeFormat } from "../scanner";
 import { sharedStyles } from "../styles";
 import {
@@ -272,6 +273,8 @@ export class LhGuidedAdd extends LitElement {
     if (this._hasProviders && data.logo_domain) {
       try {
         card = await lookupLogo(this.hass, card.id, "auto", data.logo_domain);
+        // §20: the color of the list is only a guess, the logo decides.
+        card = await adaptColorToLogo(this.hass, card, data.color);
       } catch (err) {
         if (errorCode(err) === "limit_reached") fireEvent(this, "show-toast", { message: wsErrorText(err, t) });
       }

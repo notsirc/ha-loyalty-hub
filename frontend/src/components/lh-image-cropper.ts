@@ -5,7 +5,7 @@ import {
   removeBackground, rotate90, type Rect,
 } from "../crop";
 import type { Translate } from "../i18n";
-import { EDGE_UNIFORM_MIN, logoBackground } from "../logo";
+import { EDGE_UNIFORM_MIN, logoBackground, photoBackground } from "../logo";
 import { sharedStyles } from "../styles";
 import type { Card, HomeAssistant, LogoFit } from "../types";
 import { defineElement } from "../util";
@@ -58,8 +58,7 @@ function processLogo(crop: HTMLCanvasElement, removeBg: boolean, tol: number) {
     const box2 = contentBox(out, null);
     if (box2) out = cropTo(out, box2, box2.w, box2.h);
   }
-  // §15.2 (logo.ts), one rule: uniform border → that color (measured before trimming); background
-  // removed → transparent border, so a single-color logo gets white / near-black; else the dominant color.
+  // §20 (logo.ts), one rule, measured before trimming; with the background removed, on the cut-out logo.
   const { color } = logoBackground(removed ? padTransparent(out) : crop);
   return { canvas: out, color, uniformBg: !!bg };
 }
@@ -585,7 +584,7 @@ export class LhImageCropper extends LitElement {
       if (this._mode === "photo") {
         const c = cropTo(this._src, rect, PHOTO_SIZE.w / 2, PHOTO_SIZE.h / 2);
         this._previewSrc = c.toDataURL("image/jpeg", 0.82);
-        this._previewColor = logoBackground(c).color;
+        this._previewColor = photoBackground(c);
       } else {
         const k = Math.min(1, 480 / Math.max(rect.w, rect.h));
         const crop = cropTo(this._src, rect, rect.w * k, rect.h * k);
@@ -609,7 +608,7 @@ export class LhImageCropper extends LitElement {
       if (this._mode === "photo") {
         const c = cropTo(this._src, rect, PHOTO_SIZE.w, PHOTO_SIZE.h);
         const enc = encodeCapped(c, "photo");
-        result = { ...enc, fit: "cover", color: logoBackground(c).color };
+        result = { ...enc, fit: "cover", color: photoBackground(c) };
       } else {
         const k = Math.min(1, 1024 / Math.max(rect.w, rect.h));
         const crop = cropTo(this._src, rect, rect.w * k, rect.h * k);

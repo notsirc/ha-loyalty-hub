@@ -1,7 +1,9 @@
 // Logo helpers (§8): signed URLs, dominant color, wordmark colors. Cropping/encoding: crop.ts (§10.5).
-import { signPath } from "./api";
-import { colorCoverage, edgeColor, rgbHex } from "./crop";
-import type { HomeAssistant } from "./types";
+import { signPath, updateCard } from "./api";
+import { edgeColor, rgbHex } from "./crop";
+import { chooseLogoColor, type LogoColorRule } from "./logo-color";
+import { colorOverride } from "./data/color-overrides";
+import type { Card, HomeAssistant } from "./types";
 
 /** Anything with a card id and logo metadata: a Card, or `{id: item.card_id, logo: item.logo}` for trash items. */
 export interface LogoRef {
@@ -207,38 +209,75 @@ export function dominantColor(img: CanvasImageSource): string | null {
   }
 }
 
-// ---- §15.2: card background from a logo (one rule for cropper, editor and "Color from logos") ----
+// ---- §20: card background from a logo (one rule for guided add, form, cropper and "Color from logos") ----
 export const EDGE_UNIFORM_MIN = 0.6;
-export const SINGLE_COLOR_COVERAGE = 0.5;
-export type LogoBackgroundRule = "edge" | "contrast" | "dominant" | "none";
+export type LogoBackgroundRule = LogoColorRule | "none";
+export interface LogoBackground { color: string | null; rule: LogoBackgroundRule; options: string[] }
 
 /**
- * 1) uniform opaque border → that color; 2) transparent border and the logo is mostly one color →
- * white / near-black (whichever contrasts more); 3) dominant color; 4) nothing usable → null.
+ * Readability rule of logo-color.ts on a canvas of at most 128 px; `brand` = color of the shop list, if known;
+ * `domain` = site of the shop, for the hand-picked colors of §21.1.
  */
-export function logoBackground(img: CanvasImageSource): { color: string | null; rule: LogoBackgroundRule } {
+export function logoBackground(img: CanvasImageSource, brand: string | null = null, domain: string | null = null): LogoBackground {
+  const none: LogoBackground = { color: null, rule: "none", options: [] };
   try {
     const src = img as { naturalWidth?: number; naturalHeight?: number; width?: number | SVGAnimatedLength; height?: number | SVGAnimatedLength };
     const w0 = src.naturalWidth || (typeof src.width === "number" ? src.width : 0);
     const h0 = src.naturalHeight || (typeof src.height === "number" ? src.height : 0);
-    if (!w0 || !h0) return { color: null, rule: "none" };
+    if (!w0 || !h0) return none;
     const scale = Math.min(1, 128 / Math.max(w0, h0));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(w0 * scale));
     canvas.height = Math.max(1, Math.round(h0 * scale));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return { color: null, rule: "none" };
+    if (!ctx) return none;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const edge = edgeColor(canvas);
-    if (edge && edge.uniform >= EDGE_UNIFORM_MIN) return { color: rgbHex(edge.color), rule: "edge" };
-    const dom = dominantColor(canvas);
-    if (!dom) return { color: null, rule: "none" };
-    if (!edge && colorCoverage(canvas, dom) > SINGLE_COLOR_COVERAGE) {
-      return { color: wordmarkColor(dom) === "#FFFFFF" ? "#FFFFFF" : NEAR_BLACK, rule: "contrast" };
-    }
-    return { color: dom, rule: "dominant" };
+    return chooseLogoColor(ctx.getImageData(0, 0, canvas.width, canvas.height), brand, colorOverride(domain && normDomain(domain))) ?? none;
   } catch {
-    return { color: null, rule: "none" };
+    return none;
+  }
+}
+
+/** Photo that covers the whole tile: the color is only seen around it, so it follows the photo (no readability). */
+export function photoBackground(photo: HTMLCanvasElement): string | null {
+  const edge = edgeColor(photo);
+  return edge && edge.uniform >= EDGE_UNIFORM_MIN ? rgbHex(edge.color) : dominantColor(photo);
+}
+
+/**
+ * §20: a card just created whose logo was downloaded by the server: adapts its color to the logo.
+ * Best effort: on any failure the card keeps its color.
+ */
+export async function adaptColorToLogo(hass: HomeAssistant, card: Card, brand: string | null): Promise<Card> {
+  try {
+    const url = await logoUrl(hass, card);
+    if (!url) return card;
+    const { color } = logoBackground(await loadImage(url), brand, card.logo_domain ?? null);
+    if (!color || color === card.color.toUpperCase()) return card;
+    return await updateCard(hass, card.id, { color });
+  } catch {
+    return card;
+  }
+}
+
+/** §21.6: a logo drawn on a canvas of at most `max` px, as PNG base64 (Catima only reads PNG). */
+export async function logoAsPngBase64(url: string, max = 256): Promise<string | null> {
+  try {
+    const img = await loadImage(url);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    if (!w0 || !h0) return null;
+    const scale = Math.min(1, max / Math.max(w0, h0));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w0 * scale));
+    canvas.height = Math.max(1, Math.round(h0 * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL("image/png");
+    return data.startsWith("data:image/png;base64,") ? data.slice(22) : null;
+  } catch {
+    return null;
   }
 }
 

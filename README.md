@@ -2,7 +2,7 @@
 
 A Home Assistant integration for the **loyalty cards and vouchers** of the whole household: a sidebar panel, a Lovelace card, a notification when you walk into a shop and expiry reminders. Everything stays in your Home Assistant.
 
-> **Status: beta (0.9.0).** It has been tested on a single installation so far, and some parts not yet (see below). Bug reports and feedback are very welcome. *Versione italiana più sotto.*
+> **Status: stable (1.0.0).** It has been tested on a single installation so far, and some parts not yet (see below). Bug reports and feedback are very welcome. *Versione italiana più sotto.*
 
 [![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=notsirc&repository=ha-loyalty-hub&category=integration)
 
@@ -23,10 +23,13 @@ A Home Assistant integration for the **loyalty cards and vouchers** of the whole
 - **Cards for other people**: create a card for another user or transfer it; they get one grouped notification.
 - **Personal settings** for everyone: default sharing, manual list order (also on the Lovelace card), low voucher balance, find a card from its barcode, high-contrast cashier mode, automatic "used" and its delay.
 - **Optional features** the admin turns on (all off by default), each user can turn them off for themselves: open a card with an NFC tag, shopping list (`todo` entity) for a shop, "did you use your card?" reminder, points history chart, points expiry.
-- **Import / export**: Catima (zip), CSV; import from Wallet-Assistant.
+- **Full backup**: one file with every card, its history and its logo, protected by a password (required when it contains other users' cards); restore with a preview (cards already present are skipped). Optional automatic backup (admins) into a Home Assistant folder or network storage, chosen with a folder browser; if it fails it is tried again after one hour, then the admins are warned (Repairs, phone, panel) and an event is fired for your own automations.
+- **Import / export**: Catima (zip), CSV; import from Wallet-Assistant, always with a preview first.
 - **17 languages** in the interface (some translations still need a native speaker's review: pl, cs, hu, el, ro, tr).
 
 ## Installation
+
+> **Before installing or updating, make a full backup of Home Assistant** (Settings → System → Backups).
 
 ### HACS (custom repository)
 
@@ -67,6 +70,31 @@ show_selector: true # buttons [Auto] [All] [⭐] [📍] under the title
 ```
 
 `auto` shows the cards near you first, then the favorites, then the most used ones (the same order as the panel). `manual` follows your own order ("Reorder" in the panel or on the card). With the selector shown, a "Manual order" switch sits next to the title. Turn `show_selector` off for fixed dashboards, such as a wall tablet.
+
+## Automations
+
+Loyalty Hub fires events that you can use as triggers (Settings → Automations → Trigger "Manual event received"). They never contain card codes or passwords.
+
+| Event | Data |
+| --- | --- |
+| `loyalty_hub_backup_failed` | `reason` (`folder_missing`, `not_writable`, `other`), `failed_at`, `last_success` |
+| `loyalty_hub_backup_completed` | `file`, `automatic` (`false` for "Save now in the folder") |
+| `loyalty_hub_place_entered` | `user_id`, `person`, `card_ids` |
+
+Example: a Telegram message when the automatic backup fails (any notify action works the same way: email, WhatsApp…).
+
+```yaml
+alias: Loyalty Hub backup failed
+triggers:
+  - trigger: event
+    event_type: loyalty_hub_backup_failed
+actions:
+  - action: telegram_bot.send_message
+    data:
+      message: >-
+        Loyalty Hub automatic backup failed ({{ trigger.event.data.reason }}).
+        Last successful: {{ trigger.event.data.last_success or 'never' }}
+```
 
 ## Privacy
 
@@ -109,7 +137,7 @@ Inspired by [Wallet-Assistant](https://github.com/myTselectionPublic/Wallet-Assi
 
 **Loyalty Hub** raccoglie le **tessere fedeltà e i buoni** di tutta la famiglia in Home Assistant: pannello nella barra laterale, card Lovelace, notifica quando entri in un negozio e avvisi di scadenza. I dati restano nel tuo Home Assistant.
 
-- **Stato:** beta (0.9.0). Progetto fatto apertamente in **vibe coding**: il codice l'ha scritto un assistente AI (Claude, con Claude Code) seguendo idee, scelte e prove dell'autore. Ci sono comunque test automatici e i controlli di Home Assistant e HACS.
+- **Stato:** stabile (1.0.0). Progetto fatto apertamente in **vibe coding**: il codice l'ha scritto un assistente AI (Claude, con Claude Code) seguendo idee, scelte e prove dell'autore. Ci sono comunque test automatici e i controlli di Home Assistant e HACS.
 - **Installazione rapida:** pulsante "Open your Home Assistant instance" qui sopra (apre HACS nel tuo Home Assistant). Segnalazioni e suggerimenti sono benvenuti nelle *Issues*.
 - **Installazione:** HACS → ⋮ → *Repository personalizzati* → `https://github.com/notsirc/ha-loyalty-hub`, categoria *Integrazione*; poi riavvia HA e aggiungi l'integrazione da *Impostazioni → Dispositivi e servizi*. In alternativa copia `custom_components/loyalty_hub` a mano.
 - **Loghi:** la ricerca funziona subito con il sito del negozio e logoapi.sh; la configurazione consiglia una chiave gratuita Logo.dev (una per casa) per avere loghi migliori, si può saltare.

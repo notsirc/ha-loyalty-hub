@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { property, state } from "lit/decorators.js";
 import {
   errorMessage, exportCards, getImportSources, getPrefs, getSettings, importCards, listNotifyServices, listUsers, setPrefs,
-  type PrefsChanges,
+  uploadFile, type ImportOptions, type PrefsChanges,
 } from "../api";
 import { countryName, countryOptions, normalizeCountry } from "../countries";
 import { buildFavoritesSheet } from "../favorites_sheet";
@@ -15,7 +15,10 @@ import type {
 import { AUTO_USED_SECONDS, COUNTRY_OTHER, DEFAULT_REMINDER_TIME, MAX_EXPIRY_DAYS, MAX_USER_COUNTRIES, USER_FEATURE_IDS, expiryDays } from "../types";
 import { base64ToBlob, defineElement, downloadBlob, fileToBase64, fireEvent, todayIso } from "../util";
 import "./lh-admin-section";
+import "./lh-backup-section";
+import { logoAsPngBase64, logoUrl } from "../logo";
 import { FEATURE_LABELS, featureErrorText } from "./lh-features-section";
+import { backupErrorText } from "./lh-helpers";
 import { colorCandidates } from "./lh-logo-colors-dialog";
 import "./lh-logo-colors-dialog";
 import "./lh-refresh-all-dialog";
@@ -24,6 +27,8 @@ import "./lh-refresh-all-dialog";
 type AnyPrefsChanges = PrefsChanges;
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+/** §21.6: logos converted to PNG for a Catima export, in all. */
+const MAX_PNG_ICONS_BYTES = 5 * 1024 * 1024;
 
 /** §17.8: groups of the settings page (collapsible), in display order. */
 type GroupId = "notifications" | "list" | "sharing" | "logos" | "backup" | "advanced" | "admin";
@@ -69,7 +74,11 @@ export class LhSettingsView extends LitElement {
   @state() private _services: string[] = [];
   /** §17.6: the user's own phones (first in the list). */
   @state() private _own: string[] = [];
+  /** §21.4: group to open and show on arrival (update notice → "backup"). */
+  @property({ attribute: false }) showGroup: GroupId | null = null;
   @state() private _openGroups: Set<GroupId> = new Set(DEFAULT_OPEN);
+  /** §21.12 C: the last automatic backup failed (admins only: dot on the closed group). */
+  @state() private _backupFailed = false;
   @state() private _daysError = false;
   @state() private _error = "";
   @property() language = "en";
@@ -78,6 +87,13 @@ export class LhSettingsView extends LitElement {
   @state() private _waLocal = false;
   @state() private _importLogos = true;
   @state() private _importResult: ImportResult | null = null;
+  /** §21.6: dry run shown before the real import ("N new, M already present, K with errors"). */
+  @state() private _importPreview: { format: ImportFormat; opts: ImportOptions; result: ImportResult } | null = null;
+  /** §21.10 E: rows with a code already there that the user wants anyway. */
+  @state() private _similarOn: Set<number> = new Set();
+  /** §21.10 D */
+  @state() private _exportShared = false;
+  @state() private _exportConfirmed = false;
   @state() private _importError = "";
   @state() private _busy = false;
 
@@ -85,6 +101,14 @@ export class LhSettingsView extends LitElement {
     :host { display: block; }
     .errors { margin: 8px 0 0; padding-left: 20px; max-height: 200px; overflow: auto; font-size: 0.9em; }
     input[type="file"] { display: none; }
+    .similar { list-style: none; margin: 4px 0; padding: 0; max-height: 260px; overflow: auto; }
+    .similar li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px;
+      padding: 6px 0; border-top: 1px solid var(--divider-color); overflow-wrap: anywhere; }
+    .warn { color: var(--primary-text-color); }
+    .warn ha-icon { color: var(--warning-color, #ff9800); }
+    .check.long { line-height: 1.35; margin: 4px 0 8px; }
+    .check.long input { flex: none; }
+    .version { margin: 16px 0 4px; text-align: center; font-size: 0.8em; color: var(--secondary-text-color); }
     .sites { display: flex; flex-direction: column; margin: 4px 0 0 30px; }
     .sites[aria-disabled="true"] { opacity: 0.5; }
     .wa { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
@@ -113,12 +137,16 @@ export class LhSettingsView extends LitElement {
     }
     details.group > summary::-webkit-details-marker { display: none; }
     details.group > summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+    details.group > summary .dot {
+      width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--error-color, #db4437);
+    }
     details.group > summary .chev { margin-left: auto; transition: transform 0.2s; color: var(--secondary-text-color); }
     details.group[open] > summary .chev { transform: rotate(180deg); }
     details.group > summary > ha-icon:first-child { color: var(--primary-color); }
     .body { padding: 0 16px 12px; }
     .sub { padding: 4px 0 8px; border-top: 1px solid var(--divider-color); }
     .sub:first-child { border-top: none; }
+    lh-backup-section + .sub { border-top: 1px solid var(--divider-color); }
     .sub > h3:first-child { margin-top: 10px; }
     .sub > .hint { display: block; margin: 2px 0 8px; line-height: 1.4; }
     .disabled-group { opacity: 0.55; }
@@ -131,9 +159,17 @@ export class LhSettingsView extends LitElement {
     .days { max-width: 180px; }
   `];
 
+  protected override updated(changed: Map<string, unknown>): void {
+    // §21.4 / §21.12 A: also when the link arrives while the settings are already open.
+    if (changed.has("showGroup") && this.showGroup) {
+      this.renderRoot.querySelector(`[data-group="${this.showGroup}"]`)?.scrollIntoView();
+    }
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this._openGroups = this._readOpen();
+    if (this.showGroup) this._openGroups = new Set([...this._openGroups, this.showGroup]);
     this._load();
   }
 
@@ -167,15 +203,20 @@ export class LhSettingsView extends LitElement {
   }
 
   /** §17.8: one collapsible group of the page. */
-  private _group(id: GroupId, icon: string, title: string, body: unknown) {
-    return html`<details class="group" ?open=${this._openGroups.has(id)} @toggle=${(e: Event) => this._onToggle(id, e)}>
+  private _group(id: GroupId, icon: string, title: string, body: unknown, alert = "") {
+    const open = this._openGroups.has(id);
+    return html`<details class="group" data-group=${id} ?open=${open} @toggle=${(e: Event) => this._onToggle(id, e)}>
       <summary><ha-icon icon=${icon}></ha-icon><span>${title}</span>
+        ${alert && !open ? html`<span class="dot" role="img" aria-label=${alert} title=${alert}></span>` : nothing}
         <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></summary>
       <div class="body">${body}</div>
     </details>`;
   }
 
   protected override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("showGroup") && this.showGroup && !this._openGroups.has(this.showGroup)) {
+      this._openGroups = new Set([...this._openGroups, this.showGroup]);
+    }
     if (changed.has("liveSettings") && this.liveSettings) {
       this._settings = this.liveSettings;
       this._sites = this.liveSettings.price_compare ?? [];
@@ -203,6 +244,17 @@ export class LhSettingsView extends LitElement {
     listUsers(this.hass).then((u) => { this._users = u; }).catch(() => undefined);
   }
 
+  /** §21.5: personal settings restored from a backup: reload them and tell the panel. */
+  private async _reloadPrefs() {
+    try {
+      this._prefs = await getPrefs(this.hass);
+      this._share = this._prefs?.default_share ?? null;
+      if (this._prefs) fireEvent(this, "prefs-changed", { prefs: this._prefs });
+    } catch {
+      /* shown again on the next open */
+    }
+  }
+
   private _toggleSite(name: string, on: boolean) {
     const all = this._sites.map((s) => s.name);
     const cur = this._prefs?.price_compare_sites;
@@ -212,14 +264,23 @@ export class LhSettingsView extends LitElement {
     this._save({ price_compare_sites: all.every((n) => next.includes(n)) ? null : next });
   }
 
-  private async _runImport(format: ImportFormat, opts: Parameters<typeof importCards>[2]) {
+  /** §21.6: first a dry run (preview), then the import on "Import". */
+  private async _runImport(format: ImportFormat, opts: ImportOptions, confirmed = false) {
     this._importResult = null;
     this._importError = "";
     this._busy = true;
     try {
+      if (!confirmed) {
+        const result = await importCards(this.hass, format, { ...opts, dryRun: true });
+        this._importPreview = { format, opts, result };
+        this._similarOn = new Set();
+        return;
+      }
+      this._importPreview = null;
       this._importResult = await importCards(this.hass, format, opts);
       if (this._importResult.imported) fireEvent(this, "cards-imported");
     } catch (err) {
+      this._importPreview = null;
       this._importError = wsError(this.t, err);
     } finally {
       this._busy = false;
@@ -442,25 +503,55 @@ export class LhSettingsView extends LitElement {
       this._importError = this.t("error_generic", { msg: "> 5 MB" });
       return;
     }
-    let data: string;
+    let uploadId: string;
+    this._busy = true;
     try {
-      data = await fileToBase64(file);
+      // §21.5: in pieces, a WebSocket message from the browser is at most 4 MB.
+      uploadId = await uploadFile(this.hass, await fileToBase64(file));
     } catch (err) {
       this._importError = this.t("error_generic", { msg: errorMessage(err) });
+      this._busy = false;
       return;
     }
     const wa = this._importFormat === "wallet_assistant";
-    await this._runImport(this._importFormat, wa ? { dataBase64: data, importLogos: this._importLogos } : { dataBase64: data });
+    await this._runImport(this._importFormat, wa ? { uploadId, importLogos: this._importLogos } : { uploadId });
+  }
+
+  /** §21.6: logos that are not PNG, converted by the browser for Catima (5 MB in all). */
+  private async _pngIcons(): Promise<{ icons: Record<string, string>; skipped: number }> {
+    const icons: Record<string, string> = {};
+    let total = 0;
+    let skipped = 0;
+    const me = this.hass?.user?.id;
+    for (const card of this.cards ?? []) {
+      const mime = card.logo?.mime;
+      if (!mime || mime === "image/png") continue;
+      if (!this._isAdmin && !this._exportShared && card.owner_id !== me) continue; // not exported
+      const url = await logoUrl(this.hass, card);
+      const png = url ? await logoAsPngBase64(url) : null;
+      if (!png || total + png.length * 0.75 > MAX_PNG_ICONS_BYTES) {
+        skipped++;
+        continue;
+      }
+      icons[card.id] = png;
+      total += png.length * 0.75;
+    }
+    return { icons, skipped };
   }
 
   private async _export(format: IoFormat) {
     this._busy = true;
     try {
-      const res = await exportCards(this.hass, format);
+      const { icons, skipped } = format === "catima" ? await this._pngIcons() : { icons: {}, skipped: 0 };
+      if (skipped) fireEvent(this, "show-toast", { message: this.t("export_logos_skipped", { count: skipped }) });
+      const res = await exportCards(this.hass, format, {
+        scope: this._isAdmin ? "admin" : "user", includeShared: this._exportShared,
+        confirmOthers: this._exportConfirmed, iconsPng: icons,
+      });
       const fallback = format === "csv" ? "loyalty_hub.csv" : "loyalty_hub_catima.zip";
       downloadBlob(base64ToBlob(res.data_base64, res.mime), res.filename || fallback);
     } catch (err) {
-      fireEvent(this, "show-toast", { message: this.t("error_generic", { msg: errorMessage(err) }) });
+      fireEvent(this, "show-toast", { message: backupErrorText(err, this.t) });
     } finally {
       this._busy = false;
     }
@@ -720,6 +811,41 @@ export class LhSettingsView extends LitElement {
     </div>`;
   }
 
+  private _renderPreview(r: ImportResult) {
+    const t = this.t;
+    const p = this._importPreview!;
+    const similar = r.similar ?? [];
+    const trash = r.in_trash ?? 0;
+    const shared = r.shared_existing ?? 0;
+    const chosen = similar.filter((x) => this._similarOn.has(x.index)).map((x) => x.index);
+    return html`<div class="result" role="status">
+      <p><ha-icon icon="mdi:eye-outline"></ha-icon>
+        ${t("import_preview", { new: r.imported, existing: (r.existing ?? 0) + trash + shared,
+          similar: similar.length, errors: r.errors?.length ?? 0 })}</p>
+      ${trash ? html`<p>${t("import_in_trash", { count: trash })}</p>` : nothing}
+      ${shared ? html`<p>${t("import_shared_existing", { count: shared })}</p>` : nothing}
+      ${r.skipped_other_users ? html`<p>${t("import_other_users", { count: r.skipped_other_users })}</p>` : nothing}
+      ${similar.length ? html`<h3>${t("import_similar_title")}</h3>
+        <p class="hint">${t("import_similar_hint")}</p>
+        <ul class="similar">${similar.map((x) => html`<li>
+          <span><b>${x.name}</b> · ${x.code}${x.existing_name
+            ? html`<br /><span class="hint">${t("import_similar_have", { name: x.existing_name })}</span>` : nothing}</span>
+          <label class="check"><input type="checkbox" .checked=${this._similarOn.has(x.index)} @change=${(e: Event) => {
+            const next = new Set(this._similarOn);
+            if ((e.target as HTMLInputElement).checked) next.add(x.index);
+            else next.delete(x.index);
+            this._similarOn = next;
+          }} />${t("import_similar_yes")}</label></li>`)}</ul>` : nothing}
+      ${r.errors?.length ? html`<ul class="errors error-text">${r.errors.map((e) => html`<li>${e}</li>`)}</ul>` : nothing}
+      <div class="row">
+        <button class="btn primary" ?disabled=${this._busy || !(r.imported + chosen.length)}
+          @click=${() => this._runImport(p.format, { ...p.opts, importSimilar: chosen }, true)}>
+          <ha-icon icon="mdi:file-import"></ha-icon>${t("import_confirm")}</button>
+        <button class="btn" ?disabled=${this._busy} @click=${() => { this._importPreview = null; }}>${t("cancel")}</button>
+      </div>
+    </div>`;
+  }
+
   private _accept(): string {
     switch (this._importFormat) {
       case "csv": return ".csv,text/csv";
@@ -733,7 +859,8 @@ export class LhSettingsView extends LitElement {
     const r = this._importResult;
     const wa = this._importFormat === "wallet_assistant";
     return html`<div class="sub">
-      <h3>${t("import")}</h3>
+      <h3>${t("import_other_apps")}</h3>
+      <p class="hint">${t("import_purpose")}</p>
       <div class="field">
         <label for="ifmt">${t("import_format")}</label>
         <select id="ifmt" @change=${(e: Event) => {
@@ -762,14 +889,39 @@ export class LhSettingsView extends LitElement {
       <input id="ifile" type="file" accept=${this._accept()} @change=${this._onImportFile} />
       ${this._busy ? html`<p class="muted">${t("loading")}</p>` : nothing}
       ${this._importError ? html`<p class="error-text">${this._importError}</p>` : nothing}
+      ${this._importPreview ? this._renderPreview(this._importPreview.result) : nothing}
       ${r ? this._renderResult(r) : nothing}
     </div>
-    <div class="sub">
-      <h3>${t("export")}</h3>
+    ${this._renderExport()}`;
+  }
+
+  private get _isAdmin(): boolean {
+    return !!this.hass?.user?.is_admin;
+  }
+
+  /** §21.10 D: Catima and CSV have no password: own cards, or (admins) with an explicit confirmation. */
+  private _renderExport() {
+    const t = this.t;
+    const admin = this._isAdmin;
+    const me = this.hass?.user?.id;
+    const ask = admin && (this.cards ?? []).some((c) => c.owner_id !== me);
+    const off = this._busy || (ask && !this._exportConfirmed);
+    return html`<div class="sub">
+      <h3>${t("export_other_apps")}</h3>
+      <p class="hint">${t("export_purpose")}</p>
+      <p class="hint">${admin ? t("export_contents_admin",
+        { state: t(this._settings?.admin_full_access ? "backup_state_on" : "backup_state_off") }) : t("export_contents_user")}</p>
+      ${admin ? nothing : html`<label class="check"><input type="checkbox" .checked=${this._exportShared}
+        @change=${(e: Event) => { this._exportShared = (e.target as HTMLInputElement).checked; }} />
+        ${t("export_include_shared")}</label>`}
+      ${ask ? html`<label class="check long"><input type="checkbox" .checked=${this._exportConfirmed}
+        @change=${(e: Event) => { this._exportConfirmed = (e.target as HTMLInputElement).checked; }} />
+        ${t("export_confirm_others")}</label>`
+      : html`<p class="hint warn"><ha-icon icon="mdi:alert-outline"></ha-icon> ${t("backup_plain_warning")}</p>`}
       <div class="row">
-        <button class="btn" ?disabled=${this._busy} @click=${() => this._export("catima")}>
+        <button class="btn" ?disabled=${off} @click=${() => this._export("catima")}>
           <ha-icon icon="mdi:folder-zip"></ha-icon>${t("export_catima")}</button>
-        <button class="btn" ?disabled=${this._busy} @click=${() => this._export("csv")}>
+        <button class="btn" ?disabled=${off} @click=${() => this._export("csv")}>
           <ha-icon icon="mdi:file-delimited"></ha-icon>${t("export_csv")}</button>
       </div>
     </div>`;
@@ -796,7 +948,6 @@ export class LhSettingsView extends LitElement {
         ${this._renderOnlineLogos()}
         ${this._renderLogoUsage()}
         ${this._renderPriceCompare()}`)}
-      ${this._group("backup", "mdi:backup-restore", t("settings_sec_backup"), this._renderImport())}
       ${this._group("advanced", "mdi:tune-variant", t("settings_sec_advanced"), html`
         ${this._renderFeatures()}
         ${this._renderOffline()}
@@ -805,6 +956,13 @@ export class LhSettingsView extends LitElement {
         <lh-admin-section .hass=${this.hass} .t=${t} .settings=${this._settings}
           @settings-changed=${(e: CustomEvent<{ settings: LoyaltySettings }>) => { this._settings = e.detail.settings; }}>
         </lh-admin-section>`) : nothing}
+      ${this._group("backup", "mdi:backup-restore", t("settings_sec_backup"), html`
+        <lh-backup-section .hass=${this.hass} .t=${t} .cards=${this.cards} .settings=${this._settings} language=${this.language}
+          @prefs-restored=${() => this._reloadPrefs()}
+          @auto-backup-status=${(e: CustomEvent<{ failed: boolean }>) => { this._backupFailed = e.detail.failed; }}>
+        </lh-backup-section>
+        ${this._renderImport()}`, isAdmin && this._backupFailed ? t("auto_failed_short") : "")}
+      ${this._settings?.version ? html`<p class="version">Loyalty Hub ${this._settings.version}</p>` : nothing}
 
       <lh-logo-colors-dialog .open=${this._colorsOpen} .hass=${this.hass} .t=${t} .cards=${this.cards}
         @closed=${() => { this._colorsOpen = false; }}></lh-logo-colors-dialog>

@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Optionen",
+          "backup": "Backup"
+        }
+      },
+      "options": {
         "title": "Loyalty Hub-Optionen",
         "description": "**Land**: Shopliste beim geführten Hinzufügen für Benutzer, die kein eigenes Land gewählt haben.\n\nPreisvergleichsseiten: eine pro Zeile als `Name|https://site/search?q={query}`. Vorschläge für das gewählte Land:\n{suggested_sites}\n\nOnline-Logosuche: Die Shop-Domain (z. B. `coop.it`) wird von Home Assistant an den gewählten Dienst gesendet. Logo.dev-Schlüssel gespeichert: {token_status}\n\n**Shop-Logos (Logo.dev)**: Home Assistant lädt jedes Logo einmal herunter und behält es; deine Handys kontaktieren Logo.dev nie. Nur die Shop-Domain (z. B. `coop.it`) wird an Logo.dev gesendet, vom Home-Assistant-Server. Ein Schlüssel reicht für den ganzen Haushalt.\n\n**Warum Logo.dev empfohlen wird**: Es liefert die genauesten Shop-Logos. Ohne Schlüssel liefert die Website des Shops manchmal kleine oder falsche Symbole, und logoapi.sh findet den Shop oft nicht. Der Schlüssel ist kostenlos, und einer reicht für den ganzen Haushalt.\n\nSo bekommst du deinen kostenlosen Schlüssel:\n1. Öffne [logo.dev]({signup_url}) und erstelle ein kostenloses Konto.\n2. Öffne im Dashboard den Bereich mit den API-Schlüsseln.\n3. Kopiere den **Publishable key**: Er beginnt mit `pk_`.\n4. Verwende **nie** den Secret key `sk_` (er würde abgelehnt).\n5. Füge ihn in das Feld unten ein (später: Einstellungen > Geräte & Dienste > Loyalty Hub > Konfigurieren).\n6. Lass „Schlüssel vor dem Speichern testen“ eingeschaltet und speichere.\n\nDie Limits des Logo-Speichers gelten für alle Logos zusammen, aktuelle und vorherige Versionen (max. 512 KB pro Logo).\n\n**Administratoren sehen und bearbeiten alle Karten**: standardmäßig aus. Wenn an, können Administratoren die Karten aller Benutzer sehen und bearbeiten, auch private (sie können sie nicht löschen und nicht ändern, mit wem sie geteilt sind), und jeder Benutzer sieht einen Hinweis im Panel. Benachrichtigungen und Export bleiben immer auf die eigenen und geteilten Karten jedes Benutzers beschränkt.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev hat diesen Schlüssel abgelehnt: Prüfe, ob du den ganzen Publishable key (pk_) kopiert hast.",
       "key_rate_limited": "Logo.dev begrenzt gerade die Anfragen: Versuch es in ein paar Minuten noch einmal.",
       "cannot_connect": "Logo.dev war zum Testen des Schlüssels nicht erreichbar: Prüfe die Verbindung oder entferne das Häkchen bei „Schlüssel vor dem Speichern testen“."
+    },
+    "abort": {
+      "backup_in_panel": "Das Loyalty-Hub-Backup befindet sich im Panel unter Einstellungen → Backup: Dort kann jeder Benutzer seine eigenen Karten sichern, und Administratoren können den Ordner des automatischen Backups wählen.\n\n[Backup im Panel öffnen]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Südafrika",
         "other": "Anderes (keine Shopliste)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Automatisches Loyalty-Hub-Backup fehlgeschlagen",
+      "description": "Das letzte automatische Backup konnte nicht gespeichert werden ({reason}). Prüfe den Ordner im Loyalty-Hub-Panel (Einstellungen → Backup) und den freien Speicherplatz. Dieser Hinweis verschwindet nach dem nächsten erfolgreichen Backup."
     }
   }
 }

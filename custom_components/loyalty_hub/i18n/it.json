@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} ti ha trasferito {count} tessere",
   "inbox.someone": "Qualcuno",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Tessera {name}"
+  "nfc.message": "Tessera {name}",
+  "backup.failed_title": "Loyalty Hub: backup non riuscito",
+  "backup.failed_message": "Backup automatico di Loyalty Hub non riuscito: {reason}. Ultimo riuscito: {last}",
+  "backup.never": "mai",
+  "backup.reason.folder_missing": "cartella non trovata",
+  "backup.reason.not_writable": "non si può scrivere nella cartella",
+  "backup.reason.other": "altro errore"
 }

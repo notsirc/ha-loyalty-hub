@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} siirsi sinulle {count} korttia",
   "inbox.someone": "Joku",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Kortti {name}"
+  "nfc.message": "Kortti {name}",
+  "backup.failed_title": "Loyalty Hub: varmuuskopiointi epäonnistui",
+  "backup.failed_message": "Loyalty Hubin automaattinen varmuuskopiointi epäonnistui: {reason}. Viimeisin onnistunut: {last}",
+  "backup.never": "ei koskaan",
+  "backup.reason.folder_missing": "kansiota ei löydy",
+  "backup.reason.not_writable": "kansioon ei voi kirjoittaa",
+  "backup.reason.other": "muu virhe"
 }

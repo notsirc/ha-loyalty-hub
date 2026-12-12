@@ -231,6 +231,8 @@ export interface LoyaltySettings {
   currency?: string;
   /** §15.5: admin feature switches (missing = off). */
   features?: Partial<Features>;
+  /** §21.3: version of the integration (manifest.json). */
+  version?: string;
 }
 /** §19: Logo.dev is on exactly when the key is set. */
 export type LogoDevState = "ready" | "no_key";
@@ -283,8 +285,39 @@ export interface ImportResult {
   imported_for_others?: number;
   /** §11.3: logos not saved because the storage limit was reached. */
   logos_skipped_limit?: number;
+  /** §21.10 E (all in `skipped`). */
+  existing?: number;
+  in_trash?: number;
+  shared_existing?: number;
+  similar?: SimilarRow[];
 }
 export interface ExportResult { filename: string; mime: string; data_base64: string }
+/** §21.10 D */
+export interface ExportOptions {
+  scope: BackupScope; includeShared?: boolean; confirmOthers?: boolean; iconsPng?: Record<string, string>;
+}
+/** §21.10 C: the three places of the automatic backup. */
+export type BackupRoot = "ha" | "share" | "media";
+export interface BackupFolders {
+  roots: { id: BackupRoot; available: boolean }[]; root: BackupRoot; path: string; parent: string | null;
+  folders: string[]; writable: boolean;
+}
+/** §21.10 A: the password itself is never sent by the server. */
+export interface AutoBackupSettings {
+  frequency: "off" | "daily" | "weekly"; keep: number; root: BackupRoot; path: string; has_password: boolean;
+  last_at?: string; last_file?: string;
+  /** §21.12 C: last failed backup (after the second attempt), cleared by a successful one. */
+  failed_at?: string; failed_reason?: BackupFailReason;
+}
+export type BackupFailReason = "folder_missing" | "not_writable" | "other";
+/** §21.10 E: a row with the code of an existing card and another name (`existing_name`: only of own cards). */
+export interface SimilarRow { index: number; name: string; code: string; existing_name?: string }
+/** §21.5: full backup. */
+export type BackupScope = "user" | "admin";
+export interface RestoreResult {
+  new: number; existing: number; errors: string[]; owners_missing: number; logos: number; prefs: boolean;
+  logos_skipped_limit?: number;
+}
 export type IoFormat = "catima" | "csv";
 export type ImportFormat = IoFormat | "wallet_assistant";
 export interface ImportSources { wallet_assistant_local: boolean }

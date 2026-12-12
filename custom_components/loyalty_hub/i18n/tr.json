@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} sana {count} kart aktardı",
   "inbox.someone": "Biri",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "{name} kartı"
+  "nfc.message": "{name} kartı",
+  "backup.failed_title": "Loyalty Hub: yedekleme başarısız",
+  "backup.failed_message": "Loyalty Hub otomatik yedeklemesi başarısız oldu: {reason}. Son başarılı: {last}",
+  "backup.never": "hiç",
+  "backup.reason.folder_missing": "klasör bulunamadı",
+  "backup.reason.not_writable": "klasöre yazılamıyor",
+  "backup.reason.other": "başka hata"
 }

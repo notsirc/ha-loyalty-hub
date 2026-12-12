@@ -25,6 +25,7 @@ import { featureErrorText } from "./components/lh-features-section";
 import "./components/lh-list-view";
 import "./components/lh-group-detail";
 import "./components/lh-inbox-banner";
+import "./components/lh-update-banner";
 import "./components/lh-card-form";
 import "./components/lh-settings-view";
 import "./components/lh-trash-view";
@@ -43,6 +44,8 @@ export class LoyaltyHubPanel extends LitElement {
   @property({ attribute: false }) panel?: unknown;
   @state() private _cards: Card[] = [];
   @state() private _loading = true;
+  /** §21.4: group of the settings to open, from the update notice. */
+  private _settingsGroup: "backup" | null = null;
   @state() private _error = "";
   @state() private _view: PanelView = "list";
   @state() private _selectedId: string | null = null;
@@ -540,7 +543,7 @@ export class LoyaltyHubPanel extends LitElement {
     this._show(s);
   };
 
-  /** HA in-app navigation to `/loyalty-hub?card=…` or `?trash=…` while the panel is open. */
+  /** HA in-app navigation to `/loyalty-hub?card=…`, `?trash=…` or `?settings=backup` while the panel is open. */
   private _onLocation = () => {
     if (location.pathname !== this._basePath) return;
     const launch = parseLaunch(location.search);
@@ -568,6 +571,8 @@ export class LoyaltyHubPanel extends LitElement {
   /** §12.6: link/notification → list as base entry (query removed), then the requested view(s). */
   private _launch(l: LaunchParams) {
     this._hist.replace(listState(), 0);
+    // §21.12 A: `?settings=backup` (integration gear, phone notification) opens that group.
+    this._settingsGroup = l.settings ?? null;
     let last: PanelScreen = listState();
     for (const s of launchStates(l)) {
       if (s.view === "detail" && !this._isVisible(s.cardId)) break;
@@ -774,7 +779,7 @@ export class LoyaltyHubPanel extends LitElement {
       case "settings":
         return html`<lh-settings-view .hass=${this.hass} .t=${t} language=${this._lang} .cards=${cards}
           .trashCount=${this._trash ? this._trash.length : null} .logoRefresh=${this._logoRefresh}
-          .liveSettings=${this._settings}
+          .liveSettings=${this._settings} .showGroup=${this._settingsGroup}
           @card-updated=${(e: CustomEvent<{ card: Card }>) => this._upsert(e.detail.card)}
           @logo-refresh-started=${(e: CustomEvent<{ progress: LogoRefreshProgress }>) => {
             this._logoRefresh = e.detail.progress;
@@ -789,6 +794,11 @@ export class LoyaltyHubPanel extends LitElement {
           @trash-update=${(e: CustomEvent<TrashUpdate>) => this._onTrashUpdate(e.detail)}></lh-trash-view>`;
       default:
         return html`
+          <lh-update-banner .hass=${this.hass} .t=${t} 
+            @update-backup=${() => {
+              this._settingsGroup = "backup";
+              this._go({ view: "settings", cardId: null, cashier: false, trashId: null });
+            }}></lh-update-banner>
           <lh-trash-banner .items=${this._pendingRequests} .t=${t}
             @open-trash=${(e: CustomEvent<{ id?: string }>) => this._openTrash(e.detail?.id)}></lh-trash-banner>
           <lh-inbox-banner .items=${this._inbox} .t=${t} language=${this._lang} .activeIds=${this._inboxOnly}
@@ -820,7 +830,10 @@ export class LoyaltyHubPanel extends LitElement {
               <ha-icon icon="mdi:arrow-left"></ha-icon></button>`}
         <div class="title">${this._title()}</div>
         ${isList ? html`<button class="icon-btn" title=${t("settings")} aria-label=${t("settings")}
-          @click=${() => this._go({ view: "settings", cardId: null, cashier: false, trashId: null })}>
+          @click=${() => {
+            this._settingsGroup = null;
+            this._go({ view: "settings", cardId: null, cashier: false, trashId: null });
+          }}>
           <ha-icon icon="mdi:cog"></ha-icon></button>` : nothing}
       </div>
       <div class="content" @show-toast=${(e: CustomEvent<{ message: string }>) => this._showToast(e.detail.message)}

@@ -58,26 +58,37 @@ export function sameScreen(a: PanelScreen | null, b: PanelScreen | null): boolea
   return (a.cardId ?? null) === (b.cardId ?? null) && (a.view !== "trash" || (a.trashId ?? null) === (b.trashId ?? null));
 }
 
-/** Launch parameters of a link or notification (`?card=…&cashier=1`, `?trash=…&block=1`). */
-export interface LaunchParams { cardId: string | null; cashier: boolean; trashId: string | null; block: boolean }
+/** Launch parameters of a link or notification (`?card=…&cashier=1`, `?trash=…&block=1`,
+ * §21.12 `?settings=backup`). */
+export interface LaunchParams {
+  cardId: string | null; cashier: boolean; trashId: string | null; block: boolean;
+  /** Settings group to open and show (only "backup" for now). */
+  settings?: SettingsLaunch | null;
+}
+
+export type SettingsLaunch = "backup";
+const SETTINGS_GROUPS: readonly SettingsLaunch[] = ["backup"];
 
 export function parseLaunch(search: string): LaunchParams {
   let p: URLSearchParams;
   try {
     p = new URLSearchParams(search);
   } catch {
-    return { cardId: null, cashier: false, trashId: null, block: false };
+    return { cardId: null, cashier: false, trashId: null, block: false, settings: null };
   }
   const flag = (k: string) => { const v = p.get(k); return v === "1" || v === "true"; };
   const cardId = p.get("card") || null;
   const trashId = p.has("trash") ? p.get("trash") ?? "" : null;
-  return { cardId, cashier: !!cardId && flag("cashier"), trashId, block: trashId !== null && flag("block") };
+  const group = p.get("settings");
+  const settings = SETTINGS_GROUPS.find((g) => g === group) ?? null;
+  return { cardId, cashier: !!cardId && flag("cashier"), trashId, block: trashId !== null && flag("block"), settings };
 }
 
-export const hasLaunch = (l: LaunchParams) => l.cardId !== null || l.trashId !== null;
+export const hasLaunch = (l: LaunchParams) => l.cardId !== null || l.trashId !== null || !!l.settings;
 
 /** States to push on top of the list base entry for a launch link (back → … → list). */
 export function launchStates(l: LaunchParams): PanelScreen[] {
+  if (l.settings) return [{ view: "settings", cardId: null, cashier: false, trashId: null }];
   if (l.trashId !== null) {
     return [{ view: "trash", cardId: null, cashier: false, trashId: l.trashId || null }];
   }
@@ -91,7 +102,11 @@ export function launchStates(l: LaunchParams): PanelScreen[] {
 
 /** Thin wrapper around window.history; every call is best effort (sandboxed iframes may throw). */
 export class PanelHistory {
-  constructor(private readonly _win: Window = window) {}
+  private readonly _win: Window;
+
+  constructor(win: Window = window) {
+    this._win = win;
+  }
 
   get current(): PanelState | null {
     try {

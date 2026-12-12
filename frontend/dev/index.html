@@ -50,7 +50,9 @@
     let cards = [
       { ...base, id: "d4", name: "Coop", code: "2501234567", color: "#E2001A", favorite: true, use_count: 12,
         logo: logoMeta(), logo_domain: "coop.it" },
-      { ...base, id: "e5", name: "Profumeria Bella", code: "PB-9988", color: "#6A1B9A", logo: logoMeta(), logo_fit: "cover",
+      { ...base, id: "e5", name: "Profumeria Bella", code: "PB-9988", color: "#6A1B9A",
+        // §21.6: not a PNG for the server, so the Catima export converts it in the browser.
+        logo: { ...logoMeta(), mime: "image/webp" }, logo_fit: "cover",
         use_count: 3 },
       { ...base, id: "f6", name: "Decathlon", code: "2090012345678", color: "#0082C3", use_count: 2 },
       { ...base, id: "g7", name: "Ferramenta Bianchi & Figli Srl", code: "FB-1", color: "#F5F5F5", use_count: 1 },
@@ -87,6 +89,21 @@
     // §12 mock options: ?request=1 (an admin asks Alice to restore "Vecchia tessera" from the trash).
     const qs = new URLSearchParams(location.search);
     const isAdmin = qs.has("admin"), adminAll = qs.has("adminall");
+    const uploads = {}; let uploadSeq = 0;
+    const needAdmin = () => { if (!isAdmin) throw { code: "unauthorized", message: "admin only" }; };
+    // §21.12 mock option: ?backupfail=folder_missing|not_writable|other (last automatic backup failed).
+    let auto = { frequency: "off", keep: 4, root: "ha", path: "", has_password: false };
+    if (qs.get("backupfail")) auto = { frequency: "daily", keep: 4, root: "share", path: "nas", has_password: true,
+      last_at: "2026-12-08T02:30:00Z", last_file: "loyalty-hub-auto-2026-12-08-0330.lhbackup",
+      failed_at: "2026-12-10T03:30:00Z", failed_reason: qs.get("backupfail") };
+    const folders = { ha: [], share: ["nas", "nas/Copie di casa", "documenti"] };
+    const browse = (root, path) => {
+      if (!folders[root] || (path && !folders[root].includes(path))) throw { code: "invalid_backup_folder", message: "missing" };
+      const at = path ? path + "/" : "";
+      return { roots: [{ id: "ha", available: true }, { id: "share", available: true }, { id: "media", available: false }], root, path,
+        parent: path ? path.split("/").slice(0, -1).join("/") : null, writable: path !== "documenti",
+        folders: folders[root].filter((f) => f.startsWith(at) && !f.slice(at.length).includes("/")).map((f) => f.slice(at.length)) };
+    };
     // Normalize v0.4 fields on cards defined without `base`, plus a private card of Bob (admin_view demo).
     if (adminAll && isAdmin) cards.push({ ...base, id: "p0", owner_id: "u2", owner_name: "Bob", name: "Privata di Bob",
       code: "BOB-1", color: "#5D4037", can_manage: false, admin_view: true });
@@ -307,7 +324,25 @@
         { name: "Comparatore", url: "https://example.org/cerca?q={query}" }],
         admin_full_access: qs.has("adminall"), admin_notice_epoch: 1,
         logo_usage: isAdmin ? { files: 4, bytes: 180000, max_files: 1000, max_bytes: 200 * 1024 * 1024 } : null,
-        logo_dev: { state: logoDevState }, logo_cache_days: cacheDays, default_country: qs.get("country") ?? "it", currency: "EUR", features }),
+        logo_dev: { state: logoDevState }, logo_cache_days: cacheDays, default_country: qs.get("country") ?? "it", currency: "EUR", features,
+        version: "1.0.0" }),
+      // §21.5: pieces of a file (base64), then backup/restore or import with upload_id.
+      "loyalty_hub/upload": (m) => { const id = m.upload_id ?? "up" + (++uploadSeq);
+        uploads[id] = (uploads[id] ?? "") + m.chunk; console.log("upload", id, m.chunk.length);
+        return { upload_id: id, size: Math.floor(uploads[id].length * 3 / 4) }; },
+      "loyalty_hub/backup/create": (m) => { console.log("backup/create", m.scope, !!m.password, m.include_prefs);
+        const own = cards.filter((c) => m.scope === "admin" ? true : c.owner_id === "u1");
+        if (!m.password && own.some((c) => c.owner_id !== "u1")) throw { code: "password_required", message: "password required" };
+        const blob = btoa(m.password ? "LHB1" + "x".repeat(40) : JSON.stringify({ format: "loyalty_hub_backup", cards: own.length }));
+        return { filename: "loyalty-hub-backup-2026-12-10." + (m.password ? "lhbackup" : "zip"),
+          mime: m.password ? "application/octet-stream" : "application/zip", data_base64: blob, cards: own.length }; },
+      "loyalty_hub/backup/restore": (m) => { const raw = atob(uploads[m.upload_id] ?? "");
+        console.log("backup/restore", m.upload_id, m.dry_run, m.include_prefs, raw.length);
+        if (raw.startsWith("LHB1")) { if (!m.password) throw { code: "password_required", message: "password required" };
+          if (m.password !== "segreta") throw { code: "bad_password", message: "wrong password" }; }
+        if (qs.has("adminbackup") && !isAdmin) throw { code: "admin_backup", message: "admin only" };
+        return { new: 3, existing: 2, errors: ["#4 Bad: color must be #RRGGBB"], owners_missing: isAdmin ? 1 : 0, logos: 2,
+          prefs: !!m.include_prefs, ...(m.dry_run ? {} : { logos_skipped_limit: 0 }) }; },
       "loyalty_hub/voucher/add_transaction": (m) => { const c = cards.find((x) => x.id === m.card_id);
         const type = m.tx_type ?? "spend";
         if (type === "topup" && !c.reloadable) throw { code: "invalid_format", message: "not reloadable" };
@@ -315,13 +350,33 @@
           amount: m.amount, note: m.note ?? "", user_id: "u1", type }); return { card: recalc(c) }; },
       "loyalty_hub/voucher/delete_transaction": (m) => { const c = cards.find((x) => x.id === m.card_id);
         c.transactions = c.transactions.filter((t) => t.id !== m.transaction_id); return { card: recalc(c) }; },
+      // §21.10: automatic backup and folder browser (media is missing).
+      "loyalty_hub/backup/auto/get": () => { needAdmin(); return auto; },
+      "loyalty_hub/backup/auto/set": (m) => { needAdmin(); console.log("auto/set", JSON.stringify({ ...m, password: m.password ? "***" : undefined }));
+        const { type, password, clear_password, ...rest } = m;
+        const has = password ? true : clear_password ? false : auto.has_password;
+        if ((rest.frequency ?? auto.frequency) !== "off" && !has) throw { code: "password_required", message: "password" };
+        auto = { ...auto, ...rest, has_password: has }; return auto; },
+      "loyalty_hub/backup/auto/run": () => { needAdmin(); if (!auto.has_password) throw { code: "password_required", message: "password" };
+        const { failed_at, failed_reason, ...ok } = auto;
+        auto = { ...ok, last_at: new Date().toISOString(), last_file: "loyalty-hub-auto-2026-12-11-1015.lhbackup" }; return auto; },
+      "loyalty_hub/backup/folders": (m) => { needAdmin(); return browse(m.root, m.path); },
+      "loyalty_hub/backup/folders/create": (m) => { needAdmin();
+        if (!/^[\p{L}\p{N}_ -]{1,64}$/u.test(m.name)) throw { code: "invalid_folder_name", message: "name" };
+        const path = [m.path, m.name].filter(Boolean).join("/"); folders[m.root].push(path); return browse(m.root, path); },
       "loyalty_hub/import/sources": () => ({ wallet_assistant_local: true }),
-      "loyalty_hub/import": (m) => { console.log("import", m.format, m.from_local, m.import_logos, (m.data_base64 ?? "").length);
-        if (!m.data_base64 && !m.from_local) throw { code: "invalid_format", message: "no data" };
+      "loyalty_hub/export": (m) => { if (m.scope === "admin" && !isAdmin) throw { code: "unauthorized", message: "admin only" };
+        if (m.scope === "admin" && !m.confirm_others && cards.some((c) => c.owner_id !== "u1")) throw { code: "confirm_others", message: "confirm" };
+        console.log("export", m.format, m.scope, m.include_shared, m.confirm_others, "icons_png", Object.keys(m.icons_png ?? {}).join(","));
+        return { filename: "loyalty_hub_catima_20261210.zip", mime: "application/zip", data_base64: btoa("zip") }; },
+      "loyalty_hub/import": (m) => { console.log("import", m.format, m.from_local, m.import_logos, m.upload_id, m.dry_run);
+        if (!m.data_base64 && !m.from_local && !uploads[m.upload_id]) throw { code: "invalid_format", message: "no data" };
         return m.format === "wallet_assistant"
           ? (isAdmin ? { imported: 5, skipped: 1, errors: [], imported_for_others: 2, logos_imported: m.import_logos ? 2 : 0, logos_skipped_limit: 0 }
             : { imported: 3, skipped: 1, errors: [], skipped_other_users: 2, logos_imported: m.import_logos ? 2 : 0 })
-          : { imported: 1, skipped: 0, errors: [] }; },
+          : { imported: 1 + (m.import_similar?.length ?? 0), skipped: 5 - (m.import_similar?.length ?? 0), errors: [], existing: 1, in_trash: 1, shared_existing: 1,
+              similar: [{ index: 3, name: "Coop Alleanza", code: "2501234567", existing_name: "Coop" },
+                { index: 5, name: "Farmacia Centro", code: "998877", existing_name: "Farmacia" }].filter((x) => !m.import_similar?.includes(x.index)) }; },
     };
     const hass = {
       user: { id: "u1", name: "Alice", is_admin: isAdmin },
@@ -331,6 +386,9 @@
         "zone.super_rossi": { entity_id: "zone.super_rossi", state: "1", attributes: { friendly_name: "Super Rossi", persons: ["person.alice"],
           latitude: 45.47, longitude: 9.2, radius: 100 } },
         "todo.spesa": { entity_id: "todo.spesa", state: "2", attributes: { friendly_name: "Spesa" } },
+        // §21.4: ?update shows the update notice (admins only).
+        ...(qs.has("update") ? { "update.loyalty_hub_update": { entity_id: "update.loyalty_hub_update", state: "on",
+          attributes: { title: "Loyalty Hub", installed_version: "1.0.0", latest_version: "1.1.0" } } } : {}),
       },
       connection: {
         async sendMessagePromise(msg) {

@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Opzioni",
+          "backup": "Backup"
+        }
+      },
+      "options": {
         "title": "Opzioni Loyalty Hub",
         "description": "**Paese**: elenco dei negozi dell'aggiunta guidata per chi non ha scelto un paese suo.\n\nSiti di confronto prezzi: uno per riga come `Nome|https://sito/cerca?q={query}`. Suggeriti per il paese scelto:\n{suggested_sites}\n\nRicerca online dei loghi: il dominio del negozio (es. `coop.it`) viene inviato da Home Assistant al servizio scelto. Chiave Logo.dev salvata: {token_status}\n\n**Loghi dei negozi (Logo.dev)**: Home Assistant scarica ogni logo una volta sola e lo conserva; i telefoni non contattano mai Logo.dev. A Logo.dev viene inviato solo il dominio del negozio (es. `coop.it`), dal server di Home Assistant. Basta una chiave per tutta la casa.\n\n**Perché Logo.dev è consigliato**: dà i loghi dei negozi più corretti. Senza chiave, il sito del negozio a volte dà icone piccole o sbagliate e logoapi.sh spesso non trova il negozio. La chiave è gratuita e ne basta una per tutta la casa.\n\nCome ottenere la chiave gratuita:\n1. Apri [logo.dev]({signup_url}) e crea un account gratuito.\n2. Nella dashboard apri la sezione delle chiavi API.\n3. Copia la **Publishable key**: inizia con `pk_`.\n4. **Mai** la Secret key `sk_` (verrebbe rifiutata).\n5. Incollala nel campo qui sotto (in seguito: Impostazioni > Dispositivi e servizi > Loyalty Hub > Configura).\n6. Lascia attiva \"Prova la chiave prima di salvare\" e salva.\n\nI limiti di spazio valgono per tutti i loghi insieme, versioni attuali e precedenti (max 512 KB ciascuno).\n\n**Gli amministratori vedono e modificano tutte le tessere**: disattivato di default. Se attivo, gli amministratori possono vedere e modificare le tessere di tutti, anche quelle private (non possono eliminarle né cambiare con chi sono condivise), e a ogni utente viene mostrato un avviso nel pannello. Notifiche ed esportazione restano sempre limitate alle tessere proprie e condivise di ciascuno.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev ha rifiutato questa chiave: controlla di aver copiato tutta la chiave pubblicabile (pk_).",
       "key_rate_limited": "Logo.dev sta limitando le richieste in questo momento: riprova tra qualche minuto.",
       "cannot_connect": "Impossibile contattare Logo.dev per provare la chiave: controlla la connessione oppure togli la spunta a \"Prova la chiave prima di salvare\"."
+    },
+    "abort": {
+      "backup_in_panel": "Il backup di Loyalty Hub è nel pannello, in Impostazioni → Backup: lì ogni utente può salvare le sue tessere e gli admin scelgono la cartella del backup automatico.\n\n[Apri il backup nel pannello]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Sudafrica",
         "other": "Altro (nessun elenco di negozi)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Backup automatico di Loyalty Hub non riuscito",
+      "description": "L'ultimo backup automatico non è stato salvato ({reason}). Controlla la cartella nel pannello di Loyalty Hub (Impostazioni → Backup) e lo spazio libero. L'avviso sparisce dopo il prossimo backup riuscito."
     }
   }
 }

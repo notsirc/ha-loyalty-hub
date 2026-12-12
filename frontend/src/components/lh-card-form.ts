@@ -2,8 +2,9 @@ import { LitElement, css, html, nothing } from "lit";
 import { property, query, state } from "lit/decorators.js";
 import { createCard, createCardFor, errorMessage, listUsers, listZones, updateCard } from "../api";
 import { FORMAT_LABELS } from "../barcode";
-import { isListedName, loadMergedShops, userCountries } from "../countries";
+import { isListedName, loadMergedShops, normName, userCountries } from "../countries";
 import type { Translate } from "../i18n";
+import { adaptColorToLogo, loadImage, logoBackground, logoUrl, normDomain } from "../logo";
 import { normalizeFormat } from "../scanner";
 import { sharedStyles } from "../styles";
 import {
@@ -63,6 +64,11 @@ export class LhCardForm extends LitElement {
   @state() private _moreOpen = false;
   @state() private _colorTouched = false;
   @state() private _colorFromLogo = false;
+  /** §20: readable colors for the logo shown, to tap. */
+  @state() private _colorOptions: string[] = [];
+  private _optionsRun = 0;
+  /** §20: shop picked in the guided add (its color is a guess, not a choice of the user). */
+  private _brand: { domain: string; color: string } | null = null;
   @query("lh-logo-editor") private _logoEditor?: LhLogoEditor;
   /** §17.5: logo shown in the top preview (card with its current logo, or a chosen one not saved yet). */
   @state() private _logo: LogoState = { card: null };
@@ -88,6 +94,8 @@ export class LhCardForm extends LitElement {
   private _saved = false;
   /** §14.3: shop list of the user's countries, loaded on the first name change (null = not loaded). */
   private _shopList: CountryShop[] | null = null;
+  /** §21.2: site of the shop of the list with this name (new function each time the list loads). */
+  @state() private _domainFor: ((name: string) => string | null) | null = null;
   private _shopListKey = "";
 
   /**
@@ -120,6 +128,7 @@ export class LhCardForm extends LitElement {
     .code-row { display: flex; gap: 8px; }
     .code-row input { flex: 1; }
     .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatches.suggested { margin: 4px 0 12px; }
     .swatch {
       width: 36px; height: 36px; border-radius: 50%; cursor: pointer; padding: 0;
       border: 2px solid var(--card-background-color); box-shadow: 0 0 0 1px var(--divider-color);
@@ -187,6 +196,7 @@ export class LhCardForm extends LitElement {
       this._submitError = "";
       this._colorTouched = false;
       this._colorFromLogo = false;
+      this._brand = null;
       this._logo = { card: c ?? null };
       this._guided = !c;
       this._moreOpen = !!c;
@@ -199,6 +209,12 @@ export class LhCardForm extends LitElement {
       this._data = this._newData();
       this._initial = this._snapshot();
     }
+  }
+
+  protected override updated(changed: Map<string, unknown>): void {
+    if (!this._moreOpen || (!this.card && this._guided)) return;
+    this._ensureShopList(); // §20: brand colors
+    if (changed.has("_logo") || changed.has("_moreOpen")) this._loadColorOptions();
   }
 
   /** Empty new card with the HA currency and, for my own cards, the default sharing (§15.5). */
@@ -222,9 +238,18 @@ export class LhCardForm extends LitElement {
     if (key === this._shopListKey) return;
     this._shopListKey = key;
     this._shopList = null;
+    this._domainFor = null;
     loadMergedShops(countries).then((s) => {
       if (this._shopListKey !== key) return;
       this._shopList = s;
+      this._domainFor = (name: string) => {
+        const n = normName(name);
+        if (!n) return null;
+        // Merged list: the user's countries in order, so the first match is the first country's.
+        const shop = s.find((x) => normName(x.name) === n || (x.aliases ?? []).some((a) => normName(a) === n));
+        return shop ? normDomain(shop.domain) : null;
+      };
+      if (this._moreOpen) this._loadColorOptions();
       if (this._nameChanged) this._updateShopCustom();
     }).catch(() => undefined);
   }
@@ -257,7 +282,9 @@ export class LhCardForm extends LitElement {
     this._shareWithMe = e.detail.shareWithMe ?? true;
     this._detected = e.detail.detected;
     this._auto = true;
-    if (e.detail.data.color !== emptyCard().color) this._colorTouched = true;
+    // §20: the color comes from the shop list, not from the user: the logo may still change it.
+    const { color, logo_domain: domain } = e.detail.data;
+    this._brand = domain && color !== emptyCard().color ? { domain: normDomain(domain), color } : null;
     this._guided = false;
     this._moreOpen = true;
   };
@@ -298,6 +325,26 @@ export class LhCardForm extends LitElement {
     this._set("color", e.detail.color);
     this._colorFromLogo = true;
   };
+
+  /** §20: color of the shop list for a domain. */
+  private _brandFor = (domain: string): string | null => {
+    if (!domain) return null;
+    if (this._brand?.domain === domain) return this._brand.color;
+    return this._shopList?.find((s) => normDomain(s.domain) === domain)?.color ?? null;
+  };
+
+  private async _loadColorOptions() {
+    const run = ++this._optionsRun;
+    let options: string[] = [];
+    try {
+      const src = this._logo.src ?? (this._logo.card ? await logoUrl(this.hass, this._logo.card) : null);
+      const domain = normDomain(this._data.logo_domain ?? "");
+      if (src) options = logoBackground(await loadImage(src), this._brandFor(domain), domain).options;
+    } catch {
+      /* image not readable: no suggestions */
+    }
+    if (run === this._optionsRun) this._colorOptions = options;
+  }
 
   private _toggleIn(key: "shared_with" | "zones", id: string, on: boolean) {
     const cur = this._data[key].filter((x) => x !== "*" || key !== "shared_with");
@@ -369,9 +416,14 @@ export class LhCardForm extends LitElement {
       }
       let card = this.card ? await updateCard(this.hass, this.card.id, changes) : await createCard(this.hass, data);
       if (!this.card && this._logoEditor) {
+        const queued = this._logoEditor.hasPending;
         // New card: queued logo upload/lookup needs the id, so it runs right after create.
         try {
           card = await this._logoEditor.applyPending(card);
+          // §20: logo found by the server after the save; a color picked by hand always wins.
+          if (!queued && !this._colorTouched) {
+            card = await adaptColorToLogo(this.hass, card, this._brandFor(normDomain(card.logo_domain ?? "")));
+          }
         } catch (err) {
           fireEvent(this, "show-toast", { message: wsErrorText(err, this.t) });
         }
@@ -560,6 +612,9 @@ export class LhCardForm extends LitElement {
     const d = this._data;
     const fmt = this._effectiveFormat;
     const color = safeColor(d.color);
+    const swatch = (c: string) => html`<button type="button" class="swatch" style="background:${c}"
+      aria-pressed=${color.toLowerCase() === c.toLowerCase()} aria-label=${colorName(c, t)} title=${colorName(c, t)}
+      @click=${() => this._pickColor(c)}></button>`;
     const dup = findDuplicate(this.cards, d.code, this.card?.id);
     return html`
       <form @submit=${this._submit} novalidate>
@@ -615,16 +670,17 @@ export class LhCardForm extends LitElement {
           <div class="section" id="logo-section">
             <h2>${t("logo_color_title")}</h2>
             <lh-logo-editor .hass=${this.hass} .t=${t} language=${this.language} .card=${this.card} .data=${d}
-              .prefs=${this.prefs}
+              .prefs=${this.prefs} .brandFor=${this._brandFor} .domainFor=${this._domainFor}
               @logo-fit-changed=${(e: CustomEvent<{ fit: LogoFit }>) => this._set("logo_fit", e.detail.fit)}
               @logo-domain-changed=${(e: CustomEvent<{ domain: string }>) => this._set("logo_domain", e.detail.domain)}
               @logo-state=${(e: CustomEvent<LogoState>) => { e.stopPropagation(); this._logo = e.detail; }}
               @color-suggested=${this._onColorSuggested}></lh-logo-editor>
             ${this._errors.logo_domain ? html`<span class="error-text">${this._errors.logo_domain}</span>` : nothing}
-            ${this._field("color", t("color"), html`<div class="swatches">
-              ${PRESET_COLORS.map((c) => html`<button type="button" class="swatch" style="background:${c}"
-                aria-pressed=${color.toLowerCase() === c.toLowerCase()} aria-label=${colorName(c, t)} title=${colorName(c, t)}
-                @click=${() => this._pickColor(c)}></button>`)}
+            ${this._field("color", t("color"), html`${this._colorOptions.length ? html`
+              <span class="hint" id="color-options">${t("color_suggested")}</span>
+              <div class="swatches suggested" role="group" aria-labelledby="color-options">${this._colorOptions.map(swatch)}</div>` : nothing}
+            <div class="swatches">
+              ${PRESET_COLORS.map(swatch)}
               <input id="color" type="color" .value=${color} aria-label=${t("color_custom", { name: colorName(color, t) })}
                 @input=${(e: Event) => this._pickColor((e.target as HTMLInputElement).value.toUpperCase())} />
             </div>

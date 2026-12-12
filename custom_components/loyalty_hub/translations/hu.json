@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Beállítások",
+          "backup": "Biztonsági mentés"
+        }
+      },
+      "options": {
         "title": "Loyalty Hub beállításai",
         "description": "**Ország**: az irányított hozzáadás üzletlistája azoknak a felhasználóknak, akik nem választottak saját országot.\n\nÁrösszehasonlító oldalak: soronként egy, `Név|https://oldal/search?q={query}` formában. Javasolt a választott országhoz:\n{suggested_sites}\n\nOnline logókeresés: az üzlet domainjét (pl. `coop.it`) a Home Assistant küldi el a választott szolgáltatásnak. Mentett Logo.dev-kulcs: {token_status}\n\n**Üzletlogók (Logo.dev)**: a Home Assistant minden logót egyszer tölt le és megtart; a telefonjaid soha nem lépnek kapcsolatba a Logo.dev-vel. A Logo.dev csak az üzlet domainjét kapja meg (pl. `coop.it`), a Home Assistant szervertől. Egy kulcs elég az egész háztartásnak.\n\n**Miért ajánlott a Logo.dev**: ez adja a legpontosabb üzletlogókat. Kulcs nélkül az üzlet saját weboldala néha kicsi vagy hibás ikont ad, a logoapi.sh pedig gyakran nem találja az üzletet. A kulcs ingyenes, és egy elég az egész otthonnak.\n\nÍgy szerezheted meg az ingyenes kulcsot:\n1. Nyisd meg a [logo.dev]({signup_url}) oldalt, és hozz létre egy ingyenes fiókot.\n2. Az irányítópulton nyisd meg az API-kulcsok részt.\n3. Másold ki a **Publishable key** kulcsot: `pk_` kezdetű.\n4. **Soha** ne használd a `sk_` Secret key kulcsot (elutasításra kerülne).\n5. Illeszd be az alábbi mezőbe (később: Beállítások > Eszközök és szolgáltatások > Loyalty Hub > Konfigurálás).\n6. Hagyd bekapcsolva „A kulcs tesztelése mentés előtt” lehetőséget, és mentsd.\n\nA logók tárhelykorlátai az összes logóra együtt vonatkoznak, a jelenlegi és az előző verziókra is (egyenként max. 512 KB).\n\n**A rendszergazdák minden kártyát látnak és szerkesztenek**: alapból kikapcsolva. Bekapcsolva a rendszergazdák minden felhasználó kártyáit láthatják és szerkeszthetik, a privátokat is (törölni nem tudják őket, és azt sem változtathatják meg, kivel vannak megosztva), és minden felhasználó értesítést lát a panelen. Az értesítések és az exportálás mindig az adott felhasználó saját és megosztott kártyáira korlátozódnak.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "A Logo.dev elutasította ezt a kulcsot: ellenőrizd, hogy a teljes publishable key-t másoltad-e ki (pk_).",
       "key_rate_limited": "A Logo.dev most korlátozza a kéréseket: próbáld újra néhány perc múlva.",
       "cannot_connect": "Nem érhető el a Logo.dev a kulcs teszteléséhez: ellenőrizd a kapcsolatot, vagy kapcsold ki „A kulcs tesztelése mentés előtt” lehetőséget."
+    },
+    "abort": {
+      "backup_in_panel": "A Loyalty Hub biztonsági mentése a panelen van, a Beállítások → Biztonsági mentés alatt: ott minden felhasználó mentheti a saját kártyáit, a rendszergazdák pedig kiválaszthatják az automatikus mentés mappáját.\n\n[Biztonsági mentés megnyitása a panelen]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Dél-afrikai Köztársaság",
         "other": "Egyéb (nincs üzletlista)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "A Loyalty Hub automatikus mentése sikertelen",
+      "description": "Az utolsó automatikus mentést nem sikerült menteni ({reason}). Ellenőrizd a mappát a Loyalty Hub panelen (Beállítások → Biztonsági mentés) és a szabad helyet. Ez az értesítés a következő sikeres mentés után eltűnik."
     }
   }
 }

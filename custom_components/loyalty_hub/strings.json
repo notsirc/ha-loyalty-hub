@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Options",
+          "backup": "Backup"
+        }
+      },
+      "options": {
         "title": "Loyalty Hub options",
         "description": "**Country**: shop list of the guided add for users who did not choose their own country.\n\nPrice comparison sites: one per line as `Name|https://site/search?q={query}`. Suggested for the chosen country:\n{suggested_sites}\n\nOnline logo search: the store domain (e.g. `coop.it`) is sent by Home Assistant to the chosen service. Logo.dev key saved: {token_status}\n\n**Shop logos (Logo.dev)**: Home Assistant downloads each logo once and keeps it; your phones never contact Logo.dev. Only the shop domain (e.g. `coop.it`) is sent to Logo.dev, by the Home Assistant server. One key is enough for the whole household.\n\n**Why Logo.dev is recommended**: it gives the most accurate shop logos. Without a key, the shop's own website sometimes gives small or wrong icons and logoapi.sh often does not find the shop. The key is free and one is enough for the whole household.\n\nHow to get your free key:\n1. Open [logo.dev]({signup_url}) and create a free account.\n2. In the dashboard open the API keys section.\n3. Copy the **Publishable key**: it starts with `pk_`.\n4. **Never** use the Secret key `sk_` (it would be refused).\n5. Paste it in the field below (later: Settings > Devices & services > Loyalty Hub > Configure).\n6. Leave \"Test the key before saving\" on and save.\n\nLogo storage limits apply to all logos together, current and previous versions (max 512 KB each).\n\n**Administrators see and edit all cards**: off by default. When on, administrators can see and edit every user's cards, including private ones (they cannot delete them or change who they are shared with), and every user is shown a notice in the panel. Notifications and export always stay limited to each user's own and shared cards.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev refused this key: check that you copied the whole publishable key (pk_).",
       "key_rate_limited": "Logo.dev is limiting requests right now: try again in a few minutes.",
       "cannot_connect": "Could not reach Logo.dev to test the key: check the connection or untick \"Test the key before saving\"."
+    },
+    "abort": {
+      "backup_in_panel": "The Loyalty Hub backup is in the panel, under Settings → Backup: there every user can save their own cards, and administrators can choose the folder of the automatic backup.\n\n[Open the backup in the panel]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "South Africa",
         "other": "Other (no shop list)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Loyalty Hub automatic backup failed",
+      "description": "The last automatic backup could not be saved ({reason}). Check the folder in the Loyalty Hub panel (Settings → Backup) and the free space. This notice disappears after the next successful backup."
     }
   }
 }

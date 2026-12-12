@@ -27,7 +27,7 @@ export const sharedStyles = css`
   .icon-btn:focus-visible, .btn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
   .field > label, .label { font-size: 0.85em; color: var(--secondary-text-color); font-weight: 500; }
-  input[type="text"], input[type="number"], input[type="date"], input[type="search"],
+  input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="search"],
   input[type="datetime-local"], select, textarea {
     font: inherit; width: 100%; min-height: 44px; padding: 8px 12px;
     border: 1px solid var(--divider-color); border-radius: 8px;

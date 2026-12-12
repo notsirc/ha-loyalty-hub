@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Opcje",
+          "backup": "Kopia zapasowa"
+        }
+      },
+      "options": {
         "title": "Opcje Loyalty Hub",
         "description": "**Kraj**: lista sklepów w dodawaniu z przewodnikiem dla użytkowników, którzy nie wybrali własnego kraju.\n\nSerwisy porównywania cen: jeden na linię jako `Nazwa|https://site/search?q={query}`. Propozycje dla wybranego kraju:\n{suggested_sites}\n\nWyszukiwanie logo online: domena sklepu (np. `coop.it`) jest wysyłana przez Home Assistant do wybranej usługi. Zapisany klucz Logo.dev: {token_status}\n\n**Logo sklepów (Logo.dev)**: Home Assistant pobiera każde logo raz i je przechowuje; twoje telefony nigdy nie łączą się z Logo.dev. Do Logo.dev trafia tylko domena sklepu (np. `coop.it`), wysyłana przez serwer Home Assistant. Jeden klucz wystarczy dla całego domu.\n\n**Dlaczego zalecane jest Logo.dev**: daje najdokładniejsze logo sklepów. Bez klucza sama strona sklepu czasem daje małe lub błędne ikony, a logoapi.sh często nie znajduje sklepu. Klucz jest darmowy i jeden wystarczy dla całego domu.\n\nJak zdobyć darmowy klucz:\n1. Otwórz [logo.dev]({signup_url}) i załóż darmowe konto.\n2. W panelu otwórz sekcję z kluczami API.\n3. Skopiuj **Publishable key**: zaczyna się od `pk_`.\n4. **Nigdy** nie używaj Secret key `sk_` (zostałby odrzucony).\n5. Wklej go w pole poniżej (później: Ustawienia > Urządzenia oraz usługi > Loyalty Hub > Konfiguruj).\n6. Pozostaw włączone „Przetestuj klucz przed zapisaniem” i zapisz.\n\nLimity miejsca na logo dotyczą wszystkich logo łącznie, bieżących i poprzednich wersji (maks. 512 KB każde).\n\n**Administratorzy widzą i edytują wszystkie karty**: domyślnie wyłączone. Po włączeniu administratorzy mogą widzieć i edytować karty wszystkich użytkowników, także prywatne (nie mogą ich usuwać ani zmieniać, komu są udostępnione), a każdy użytkownik zobaczy powiadomienie w panelu. Powiadomienia i eksport zawsze obejmują tylko własne i udostępnione karty danego użytkownika.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev odrzuciło ten klucz: sprawdź, czy skopiowano cały publishable key (pk_).",
       "key_rate_limited": "Logo.dev ogranicza teraz zapytania: spróbuj ponownie za kilka minut.",
       "cannot_connect": "Nie można połączyć się z Logo.dev, aby przetestować klucz: sprawdź połączenie lub odznacz „Przetestuj klucz przed zapisaniem”."
+    },
+    "abort": {
+      "backup_in_panel": "Kopia zapasowa Loyalty Hub jest w panelu, w Ustawienia → Kopia zapasowa: tam każdy użytkownik może zapisać swoje karty, a administratorzy mogą wybrać folder automatycznej kopii.\n\n[Otwórz kopię zapasową w panelu]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Republika Południowej Afryki",
         "other": "Inny (bez listy sklepów)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Automatyczna kopia zapasowa Loyalty Hub nie powiodła się",
+      "description": "Ostatniej automatycznej kopii zapasowej nie udało się zapisać ({reason}). Sprawdź folder w panelu Loyalty Hub (Ustawienia → Kopia zapasowa) i wolne miejsce. To powiadomienie zniknie po następnej udanej kopii."
     }
   }
 }

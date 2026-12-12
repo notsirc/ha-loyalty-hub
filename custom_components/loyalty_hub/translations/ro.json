@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Opțiuni",
+          "backup": "Copie de rezervă"
+        }
+      },
+      "options": {
         "title": "Opțiuni Loyalty Hub",
         "description": "**Țară**: lista de magazine pentru adăugarea ghidată, pentru utilizatorii care nu și-au ales propria țară.\n\nSite-uri de comparare a prețurilor: câte unul pe linie, ca `Nume|https://site/search?q={query}`. Sugerate pentru țara aleasă:\n{suggested_sites}\n\nCăutarea logourilor online: domeniul magazinului (ex. `coop.it`) este trimis de Home Assistant serviciului ales. Cheie Logo.dev salvată: {token_status}\n\n**Logourile magazinelor (Logo.dev)**: Home Assistant descarcă fiecare logo o singură dată și îl păstrează; telefoanele tale nu contactează niciodată Logo.dev. Doar domeniul magazinului (ex. `coop.it`) este trimis către Logo.dev, de serverul Home Assistant. O singură cheie ajunge pentru toată casa.\n\n**De ce este recomandat Logo.dev**: oferă cele mai precise logouri ale magazinelor. Fără cheie, site-ul magazinului dă uneori pictograme mici sau greșite, iar logoapi.sh adesea nu găsește magazinul. Cheia este gratuită și una singură ajunge pentru toată casa.\n\nCum obții cheia gratuită:\n1. Deschide [logo.dev]({signup_url}) și creează un cont gratuit.\n2. În panou deschide secțiunea cu cheile API.\n3. Copiază **Publishable key**: începe cu `pk_`.\n4. Nu folosi **niciodată** Secret key `sk_` (ar fi refuzată).\n5. Lipește-o în câmpul de mai jos (mai târziu: Setări > Dispozitive și servicii > Loyalty Hub > Configurează).\n6. Lasă activat „Testează cheia înainte de salvare” și salvează.\n\nLimitele spațiului pentru logouri se aplică tuturor logourilor împreună, versiuni curente și anterioare (max. 512 KB fiecare).\n\n**Administratorii văd și editează toate cardurile**: dezactivat implicit. Când este activ, administratorii pot vedea și edita cardurile tuturor utilizatorilor, inclusiv pe cele private (nu le pot șterge și nici nu pot schimba cu cine sunt partajate), iar fiecare utilizator vede un anunț în panou. Notificările și exportul rămân mereu limitate la cardurile proprii și partajate ale fiecărui utilizator.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev a refuzat această cheie: verifică dacă ai copiat întreaga publishable key (pk_).",
       "key_rate_limited": "Logo.dev limitează cererile în acest moment: încearcă din nou peste câteva minute.",
       "cannot_connect": "Logo.dev nu a putut fi contactat pentru testarea cheii: verifică conexiunea sau debifează „Testează cheia înainte de salvare”."
+    },
+    "abort": {
+      "backup_in_panel": "Copia de rezervă Loyalty Hub este în panou, la Setări → Copie de rezervă: acolo fiecare utilizator își poate salva cardurile, iar administratorii pot alege dosarul copiei automate.\n\n[Deschide copia de rezervă în panou]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Africa de Sud",
         "other": "Altă țară (fără listă de magazine)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Copia de siguranță automată Loyalty Hub a eșuat",
+      "description": "Ultima copie automată nu a putut fi salvată ({reason}). Verifică folderul în panoul Loyalty Hub (Setări → Copie de rezervă) și spațiul liber. Această notificare dispare după următoarea copie reușită."
     }
   }
 }

@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} hat dir {count} Karten übertragen",
   "inbox.someone": "Jemand",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Karte {name}"
+  "nfc.message": "Karte {name}",
+  "backup.failed_title": "Loyalty Hub: Backup fehlgeschlagen",
+  "backup.failed_message": "Das automatische Backup von Loyalty Hub ist fehlgeschlagen: {reason}. Letztes erfolgreiches: {last}",
+  "backup.never": "nie",
+  "backup.reason.folder_missing": "Ordner nicht gefunden",
+  "backup.reason.not_writable": "in den Ordner kann nicht geschrieben werden",
+  "backup.reason.other": "anderer Fehler"
 }

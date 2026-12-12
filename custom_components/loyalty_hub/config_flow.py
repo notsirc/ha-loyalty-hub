@@ -32,6 +32,7 @@ from .const import (
     DEFAULT_PRICE_COMPARE,
     DOMAIN,
     NAME,
+    PANEL_URL_PATH,
 )
 from .core.countries import country_choices, resolve_country
 from .core.logo_key import LogoKeyError, key_test_error, validate_user_key
@@ -158,6 +159,17 @@ class LoyaltyHubConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class LoyaltyHubOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """§21.12 A: a menu, "Options" (the form) and "Backup" (a link to the panel)."""
+        return self.async_show_menu(step_id="init", menu_options=["options", "backup"])
+
+    async def async_step_backup(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The backup lives in the panel (folder browser, PNG logos, normal users): link."""
+        return self.async_abort(
+            reason="backup_in_panel",
+            description_placeholders={"url": f"/{PANEL_URL_PATH}?settings=backup"},
+        )
+
+    async def async_step_options(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         placeholders = {"invalid": ""}
         options = self.config_entry.options
@@ -245,7 +257,7 @@ class LoyaltyHubOptionsFlow(OptionsFlow):
             }
         )
         return self.async_show_form(
-            step_id="init",
+            step_id="options",
             data_schema=schema,
             errors=errors,
             description_placeholders={

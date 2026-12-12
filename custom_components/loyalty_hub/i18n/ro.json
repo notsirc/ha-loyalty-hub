@@ -34,5 +34,11 @@
   "inbox.transferred_other": "{by} ți-a transferat {count} carduri",
   "inbox.someone": "Cineva",
   "nfc.title": "Loyalty Hub",
-  "nfc.message": "Cardul {name}"
+  "nfc.message": "Cardul {name}",
+  "backup.failed_title": "Loyalty Hub: copia de rezervă a eșuat",
+  "backup.failed_message": "Copia de rezervă automată Loyalty Hub a eșuat: {reason}. Ultima reușită: {last}",
+  "backup.never": "niciodată",
+  "backup.reason.folder_missing": "dosarul nu a fost găsit",
+  "backup.reason.not_writable": "nu se poate scrie în dosar",
+  "backup.reason.other": "altă eroare"
 }

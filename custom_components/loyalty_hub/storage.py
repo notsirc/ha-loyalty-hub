@@ -29,6 +29,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .core.backup import UploadStore, load_auto_settings
 from .core.admin_access import default_state as default_admin_access
 from .core.admin_access import load_state as load_admin_access
 from .core import features as feature_rules
@@ -53,6 +54,7 @@ from .core.settings import (
 if TYPE_CHECKING:
     from .logos import LogoFiles
     from .logo_maintenance import LogoMaintenance
+    from .backup_auto import AutoBackup
     from .inbox_notify import InboxNotifier
     from .nfc import NfcManager
     from .reminders import UnusedReminders
@@ -82,6 +84,8 @@ class LoyaltyStore:
         self.features: dict[str, bool] = {}
         # §15.4: {user_id: [{card_id, by, at, kind}]}.
         self.inbox: dict[str, list[dict[str, str]]] = {}
+        # §21.10: automatic backup, settings and last copy (the password never leaves the server).
+        self.backup_auto: dict[str, Any] = load_auto_settings(None)
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -100,6 +104,7 @@ class LoyaltyStore:
         self.logo_cache = load_cache_state(data.get("logo_cache"))
         self.features = feature_rules.load_features(data.get("features"))
         self.inbox = load_inbox(data.get("inbox"))
+        self.backup_auto = load_auto_settings(data.get("backup_auto"))
         for card_id, raw in (data.get("trash") or {}).items():
             if card_id in self.cards:
                 continue  # restored card: the live copy wins
@@ -120,6 +125,7 @@ class LoyaltyStore:
             "logo_cache": dict(self.logo_cache),
             "features": dict(self.features),
             "inbox": {uid: [dict(e) for e in items] for uid, items in self.inbox.items()},
+            "backup_auto": dict(self.backup_auto),
         }
 
     @callback
@@ -166,6 +172,8 @@ class LoyaltyHubData:
     entry: ConfigEntry
     logos: LogoFiles
     catalogs: dict[str, dict[str, str]] = field(default_factory=dict)
+    # §21.3: version of manifest.json.
+    version: str = ""
     # §12.2/§12.3: permanent deletion and the owner's notification (set in setup).
     trash: TrashManager | None = None
     # §14.2: logo cache and refresh_all (set in setup).
@@ -174,10 +182,14 @@ class LoyaltyHubData:
     inbox_notifier: InboxNotifier | None = None
     nfc: NfcManager | None = None
     reminders: UnusedReminders | None = None
+    # §21.7 (set in setup).
+    auto_backup: AutoBackup | None = None
     # §18.4: in-memory "here" set per user (saved shops near the person).
     nearby: NearbyTracker = field(default_factory=NearbyTracker)
     # §14.2: in-memory logo previews (never persisted).
     previews: PreviewStore = field(default_factory=PreviewStore)
+    # §21.5: files sent in pieces (WebSocket messages are limited to 4 MB).
+    uploads: UploadStore = field(default_factory=UploadStore)
     # §14.2: one logo file operation at a time per card.
     _logo_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
 

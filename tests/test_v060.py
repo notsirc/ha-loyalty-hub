@@ -116,7 +116,7 @@ def test_config_texts_explain_logo_dev():
     for name, marker in (("strings.json", "Why Logo.dev"), ("translations/en.json", "Why Logo.dev"),
                          ("translations/it.json", "Perché Logo.dev")):
         data = json.loads((I18N.parent / name).read_text(encoding="utf-8"))
-        for step in (data["config"]["step"]["user"], data["options"]["step"]["init"]):
+        for step in (data["config"]["step"]["user"], data["options"]["step"]["options"]):
             desc = step["description"]
             assert marker in desc
             assert desc.index(marker) < desc.index("1. ")

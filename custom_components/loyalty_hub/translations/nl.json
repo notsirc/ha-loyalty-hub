@@ -33,6 +33,13 @@
   "options": {
     "step": {
       "init": {
+        "title": "Loyalty Hub",
+        "menu_options": {
+          "options": "Opties",
+          "backup": "Back-up"
+        }
+      },
+      "options": {
         "title": "Opties van Loyalty Hub",
         "description": "**Land**: winkellijst bij het begeleid toevoegen voor gebruikers die geen eigen land hebben gekozen.\n\nPrijsvergelijkingssites: één per regel als `Naam|https://site/search?q={query}`. Voorgesteld voor het gekozen land:\n{suggested_sites}\n\nOnline logo's zoeken: het winkeldomein (bijv. `coop.it`) wordt door Home Assistant naar de gekozen dienst gestuurd. Logo.dev-sleutel opgeslagen: {token_status}\n\n**Winkellogo's (Logo.dev)**: Home Assistant downloadt elk logo één keer en bewaart het; je telefoons maken nooit contact met Logo.dev. Alleen het winkeldomein (bijv. `coop.it`) wordt naar Logo.dev gestuurd, door de Home Assistant-server. Eén sleutel is genoeg voor het hele huishouden.\n\n**Waarom Logo.dev wordt aanbevolen**: het geeft de meest correcte winkellogo's. Zonder sleutel geeft de website van de winkel zelf soms kleine of verkeerde pictogrammen en vindt logoapi.sh de winkel vaak niet. De sleutel is gratis en één is genoeg voor het hele huishouden.\n\nZo krijg je je gratis sleutel:\n1. Open [logo.dev]({signup_url}) en maak een gratis account aan.\n2. Open in het dashboard het onderdeel met de API-sleutels.\n3. Kopieer de **Publishable key**: die begint met `pk_`.\n4. Gebruik **nooit** de Secret key `sk_` (die zou worden geweigerd).\n5. Plak hem in het veld hieronder (later: Instellingen > Apparaten & diensten > Loyalty Hub > Configureren).\n6. Laat \"Sleutel testen voor het opslaan\" aan staan en sla op.\n\nDe limieten van de logo-opslag gelden voor alle logo's samen, huidige en vorige versies (max. 512 KB per logo).\n\n**Beheerders zien en bewerken alle kaarten**: standaard uit. Als dit aan staat, kunnen beheerders de kaarten van elke gebruiker zien en bewerken, ook privékaarten (ze kunnen ze niet verwijderen en niet wijzigen met wie ze gedeeld zijn), en elke gebruiker krijgt een melding in het paneel. Meldingen en export blijven altijd beperkt tot de eigen en gedeelde kaarten van elke gebruiker.",
         "data": {
@@ -66,6 +73,9 @@
       "key_rejected": "Logo.dev heeft deze sleutel geweigerd: controleer of je de hele publishable key (pk_) hebt gekopieerd.",
       "key_rate_limited": "Logo.dev beperkt nu de verzoeken: probeer het over een paar minuten opnieuw.",
       "cannot_connect": "Kon Logo.dev niet bereiken om de sleutel te testen: controleer de verbinding of vink \"Sleutel testen voor het opslaan\" uit."
+    },
+    "abort": {
+      "backup_in_panel": "De back-up van Loyalty Hub staat in het paneel, onder Instellingen → Back-up: daar kan elke gebruiker zijn eigen kaarten opslaan en kunnen beheerders de map van de automatische back-up kiezen.\n\n[Open de back-up in het paneel]({url})"
     }
   },
   "selector": {
@@ -154,6 +164,12 @@
         "za": "Zuid-Afrika",
         "other": "Anders (geen winkellijst)"
       }
+    }
+  },
+  "issues": {
+    "backup_failed": {
+      "title": "Automatische back-up van Loyalty Hub mislukt",
+      "description": "De laatste automatische back-up kon niet worden opgeslagen ({reason}). Controleer de map in het Loyalty Hub-paneel (Instellingen → Back-up) en de vrije ruimte. Deze melding verdwijnt na de volgende geslaagde back-up."
     }
   }
 }
